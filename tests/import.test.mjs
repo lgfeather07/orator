@@ -1,6 +1,6 @@
 // Unit tests for reading pasted or uploaded rosters and judge lists: run with `npm run test:import`.
 import assert from 'node:assert/strict';
-import { findEvent, readRoster, readJudges, splitRows } from '../.test-out/import/rosterImport.js';
+import { findEvent, readNames, readRoster, readJudges, splitRows } from '../.test-out/import/rosterImport.js';
 let passed = 0; const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 
 test('event names and codes from other sites', () => {
@@ -42,4 +42,6 @@ test('judges without a header find email and phone by what they hold', () => {
 test('a bad email is flagged', () => assert.match(readJudges('name,email\nPat,not-an-email\n').rows[0].problem, /isn’t an email/));
 test('tabs win over commas when pasted', () => assert.deepEqual(splitRows('a, b\tc\n'), [['a, b', 'c']]));
 test('a blank division cell still reads novice from the event', () => assert.equal(readRoster('student\tevent\tdivision\nNew Novice\tNovice Poetry\t\n').rows[0].division, 'novice'));
+test('season roster: one name per line', () => assert.deepEqual(readNames('Avery Lane\n\n  Jordan   Ruiz \n'), [{ name: 'Avery Lane', events: [] }, { name: 'Jordan Ruiz', events: [] }]));
+test('season roster: pasted rows with a header and events', () => assert.deepEqual(readNames('Student\tEvents\nJordan Ruiz\tInformative, Poetry\nKai Kid\tHI; Duo Interp\n'), [{ name: 'Jordan Ruiz', events: ['info', 'poetry'] }, { name: 'Kai Kid', events: ['humorous', 'duo'] }]));
 console.log(`${passed} passed`);

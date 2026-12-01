@@ -23,6 +23,15 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   const role = label => page.locator('.preview-roles button', { hasText: label }).first().click();
 
   await page.goto(SITE); await page.evaluate(() => localStorage.clear()); await page.reload();
+
+  // Sign-up: students and staff take separate paths; only staff choose hats.
+  await page.getByRole('button', { name: /Coach, judge or director sign-up/ }).click();
+  check(await page.locator('.auth-hats input[type=checkbox]').count() === 3, 'staff sign-up offers the coach, judge and director hats');
+  await axe('staff sign-up', '.auth-card');
+  await page.getByRole('button', { name: 'Change' }).click();
+  await page.getByRole('button', { name: /I’m a student/ }).click();
+  check(await page.locator('.auth-hats').count() === 0 && /student account/i.test(await page.locator('.auth-card h1').innerText()), 'student sign-up has no role choice');
+  await page.getByRole('button', { name: 'Sign in' }).last().click();
   await page.getByRole('button', { name: /Explore the demo/ }).click();
 
   // Director: a no-finals district contest, scheduled and scored with sample results.

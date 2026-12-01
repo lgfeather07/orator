@@ -231,7 +231,8 @@ export type UpdateKind = 'schedule' | 'entries';
 export type ScheduleChange = { id: string; time: string; text: string; kind?: UpdateKind };
 
 /** Something a coach asks a student to work on. It belongs to the student, so it carries across the season. */
-export type PracticeGoal = { id: string; school: string; student: string; eventId: string; text: string; done: boolean; created: string };
+/** `teamId` is set for goals on a coach's season team (supabase/teams.sql), which work with no tournament. */
+export type PracticeGoal = { id: string; school: string; student: string; eventId: string; text: string; done: boolean; created: string; teamId?: string | null };
 
 export type IssueKind = 'no-judge' | 'injury' | 'schedule' | 'ballot' | 'other';
 export type Issue = {

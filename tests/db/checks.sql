@@ -193,4 +193,64 @@ select pg_temp.check((select string_agg(s.room || ':' || p.status, ',' order by 
 select pg_temp.as_user('coach');
 select pg_temp.check((select count(*) from ballot_progress(:'tid')) = 0, 'only the director sees ballot progress');
 
+-- ── Teams: practice goals before the season, with no tournament
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-0000000000b1', 'precoach@ci', '{"full_name":"Pat Preseason","roles":["coach","judge"]}'),
+  ('00000000-0000-4000-8000-0000000000b2', 'prekid@ci', '{"full_name":"Riley Rookie","roles":["student"]}'),
+  ('00000000-0000-4000-8000-0000000000b3', 'mixed@ci', '{"full_name":"Mixed Up","roles":["student","coach"]}');
+set role authenticated;
+select pg_temp.check((select roles from profiles where id = '00000000-0000-4000-8000-0000000000b3') is null, 'a user cannot read another account''s profile');
+reset role;
+select pg_temp.check((select roles from profiles where id = '00000000-0000-4000-8000-0000000000b3') = '{coach}', 'a new account is a student or staff, never both');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', false);
+select pg_temp.check(pg_temp.error_of('select create_team(''Ashland'')') like '42501%', 'a student account cannot start a team');
+select pg_temp.check(pg_temp.error_of('select add_my_role(''coach'')') like '42501%', 'a student account cannot add a coach hat');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b1', false);
+select create_team('  Ashland  ') as team \gset
+select student_code as scode, coach_code as ccode from my_teams() where id = :'team' \gset
+select pg_temp.check((select school from my_teams() where id = :'team') = 'Ashland' and :'scode' ~ '^[A-Z2-9]{6}$' and :'scode' <> :'ccode', 'a coach starts a team with no tournament and gets a student code and a coach code');
+select pg_temp.check(pg_temp.refused('select * from teams'), 'teams are read only through my_teams()');
+insert into team_roster (team_id, name, events) values (:'team', 'Jordan Junior', '{info}');
+insert into practice_goals (team_id, school, student, event_id, goal) values (:'team', 'Wrong School', 'Jordan Junior', 'info', 'Slow the opening');
+select pg_temp.check((select school from practice_goals where team_id = :'team') = 'Ashland', 'a coach sets a practice goal before the season, filed under the team''s school');
+select pg_temp.check(add_my_role('director') @> '{coach,judge,director}', 'a staff account can add a director hat');
+select pg_temp.as_user('coach');
+select pg_temp.check((select count(*) from practice_goals where team_id = :'team') = 0, 'a coach from another team cannot read the team''s goals');
+select pg_temp.check(pg_temp.refused(format($q$insert into practice_goals (team_id, school, student, goal) values (%L, 'Cedar', 'Jordan Junior', 'Spam')$q$, :'team')), 'a coach cannot add goals to a team they are not on, even for their own school');
+select pg_temp.check(pg_temp.refused(format($q$insert into team_roster (team_id, name) values (%L, 'Sneaky')$q$, :'team')), 'a coach cannot add to another team''s roster');
+select pg_temp.check(pg_temp.error_of(format('select join_team(%L)', :'scode')) like '42501%', 'a coach account cannot join with the student code');
+select pg_temp.check(pg_temp.error_of('select join_team(''ZZZZZZ'')') like 'P0002%', 'a wrong code is refused');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', false);
+select pg_temp.check(pg_temp.error_of(format('select join_team(%L)', :'ccode')) like '42501%', 'a student cannot join with the coach code');
+select join_team(lower(:'scode'));
+select pg_temp.check((select role from my_teams()) = 'student' and (select student_code from my_teams()) is null, 'a student joins with the code and does not see the codes');
+select pg_temp.check((select count(*) from practice_goals) = 0, 'a student does not see a teammate''s goals');
+select pg_temp.check(pg_temp.refused('select * from team_roster where true limit 1') or (select count(*) from team_roster) = 0, 'a student does not see the roster');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b1', false);
+select pg_temp.check(exists (select 1 from team_roster where team_id = :'team' and name = 'Riley Rookie'), 'a student who joins is added to the roster');
+insert into practice_goals (team_id, school, student, goal) values (:'team', 'Ashland', 'riley rookie', 'Memorize the cutting');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', false);
+select pg_temp.check((select count(*) from practice_goals) = 1, 'a student reads their own team goals');
+update practice_goals set done = true, goal = 'Changed by the student';
+select pg_temp.check((select done and goal = 'Memorize the cutting' from practice_goals), 'a student ticks a team goal off but cannot change it');
+select pg_temp.check(pg_temp.refused('delete from practice_goals'), 'a student cannot delete a team goal');
+select pg_temp.check(pg_temp.refused(format($q$insert into practice_goals (team_id, school, student, goal) values (%L, 'Ashland', 'Riley Rookie', 'Self-set')$q$, :'team')), 'a student cannot add team goals');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b1', false);
+select pg_temp.check(pg_temp.refused('delete from team_members where user_id = ''00000000-0000-4000-8000-0000000000b1'''), 'the last coach cannot leave the team');
+select new_team_codes(:'team');
+select pg_temp.check((select student_code from my_teams() where id = :'team') <> :'scode', 'a coach can change the team''s codes');
+delete from team_members where user_id = '00000000-0000-4000-8000-0000000000b2';
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', false);
+select pg_temp.check((select count(*) from practice_goals) = 0, 'a student removed from the team no longer sees its goals');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b1', false);
+select create_team('Cedar') as cedar_team \gset
+insert into practice_goals (team_id, school, student, goal) values (:'cedar_team', 'Cedar', 'Sam Speaker', 'Project to the back row');
+select pg_temp.as_user('student');
+select pg_temp.check(exists (select 1 from practice_goals where goal = 'Project to the back row'), 'a student approved at a tournament sees team goals under their name and school');
+select pg_temp.as_user('coach');
+select pg_temp.check(not exists (select 1 from practice_goals where goal = 'Project to the back row'), 'a tournament coach of the same school does not see another coach''s team goals');
+
 \echo All database checks passed.

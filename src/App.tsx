@@ -35,12 +35,14 @@ import { TabSheetBoard } from './TabSheet';
 import { MyAccessRequest } from './Accessibility';
 import { StudentLinks } from './StudentLinks';
 import { StudentRecordExtras, ReminderSettings, TeamBallots, ReleaseResults, MyTournamentBallots } from './CoachTools';
-import { AuthPage, AuthProvider, authConfigured, useAuth, type Role } from './auth';
-import { CalendarLink, CalendarView, RegistrationNotice, useCalendarRoute, useRegistrationLanding, type CalendarExit } from './Calendar';
+import { AuthPage, AuthProvider, authConfigured, hatCards, isStudentAccount, useAuth, type Role } from './auth';
+import { addMyRole } from './teamApi';
+import { CalendarLink, CalendarView, pendingRegistration, RegistrationNotice, useCalendarRoute, useRegistrationLanding, type CalendarExit } from './Calendar';
 import { PublicResultsView, schoolHref, studentHref, usePublicRoute } from './PublicResults';
 import { ResultsPrivacy } from './ResultsPrivacy';
 import { LiveMyGrowth, LiveStudentGrowth } from './LiveGrowth';
 import { PlanGate } from './CoachPlan';
+import { CoachTeam, StudentTeamPractice } from './Team';
 import { TeamCompare } from './TeamCompare';
 import { AlertSettingsPanel, DirectorAlerts } from './Alerts';
 import { CoachJudgesPanel, DirectorCoachJudges, JudgeLinkView, useJudgeLinkRoute } from './CoachJudges';
@@ -81,16 +83,44 @@ function PrototypeNav({ page, setPage, dark, setDark }: { page: Page; setPage: (
   </nav>;
 }
 
+const WORKSPACE_KEY = 'orator-workspace:';
+const rememberWorkspace = (userId: string, role: Role) => { try { localStorage.setItem(WORKSPACE_KEY + userId, role); } catch { /* storage off */ } };
+/** Where a signed-in user lands: the workspace they used last on this device, else coach, director, judge, student. */
+function homeWorkspace(profile: { id: string; roles: Role[] }): Role {
+  let last = '';
+  try { last = localStorage.getItem(WORKSPACE_KEY + profile.id) ?? ''; } catch { /* storage off */ }
+  if (profile.roles.includes(last as Role)) return last as Role;
+  return (['coach', 'director', 'judge', 'student'] as Role[]).find(role => profile.roles.includes(role)) ?? 'student';
+}
+
+/** Staff add a hat they don't have yet (coach, judge or director). */
+function AddHat({ onAdded }: { onAdded: (role: Role) => void }) {
+  const { profile, reloadProfile } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState('');
+  if (!profile || isStudentAccount(profile.roles)) return null;
+  const missing = hatCards.filter(hat => !profile.roles.includes(hat.id));
+  if (missing.length === 0) return null;
+  const add = async (role: Exclude<Role, 'student'>) => {
+    setError('');
+    try { await addMyRole(role); await reloadProfile(); setOpen(false); onAdded(role); }
+    catch (caught) { setError(caught instanceof Error ? caught.message : 'Couldn’t add that.'); }
+  };
+  return <div className="preview-more add-hat"><button aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="plus" size={15}/><span>Add a hat</span></button>
+    {open && <div className="preview-menu"><span>Also work as</span>{missing.map(hat => <button key={hat.id} onClick={() => add(hat.id)}><strong>{hat.title}</strong><small>{hat.description}</small></button>)}{error && <small role="alert">{error}</small>}</div>}
+  </div>;
+}
+
 /** Top bar for signed-in users: only the workspaces their account has, plus sign out. */
-function AccountNav({ page, setPage, dark, setDark }: { page: Page; setPage: (p: Page) => void; dark: boolean; setDark: (v: boolean) => void }) {
+function AccountNav({ page, setPage, onHatAdded, dark, setDark }: { page: Page; setPage: (p: Page) => void; onHatAdded: (role: Role) => void; dark: boolean; setDark: (v: boolean) => void }) {
   const { profile, signOut } = useAuth();
   if (!profile) return null;
   const mine = rolePages.filter(item => profile.roles.includes(item.id as Role));
   return <nav className="prototype-nav account-nav" aria-label="Your account">
     <div className="preview-brand"><span role="img" aria-label="Orator"><OratorMark size={17}/>rator</span></div>
     <nav className="preview-roles" aria-label="Your workspaces">{mine.length > 1 && mine.map(item =>
-      <button key={item.id} className={page === item.id ? 'active' : ''} onClick={() => setPage(item.id)}><Icon name={item.icon} size={15}/><span>{item.label}</span></button>
-    )}</nav>
+      <button key={item.id} className={page === item.id ? 'active' : ''} aria-current={page === item.id ? 'page' : undefined} onClick={() => setPage(item.id)}><Icon name={item.icon} size={15}/><span>{item.label}</span></button>
+    )}<AddHat onAdded={onHatAdded}/></nav>
     <div className="preview-actions">
       <span className="account-name"><Avatar initials={profile.initials} size="sm"/><span>{profile.name}</span></span>
       <button className="account-signout" onClick={signOut}>Sign out</button>
@@ -234,8 +264,10 @@ function CoachPracticeSection({ bare = false }: { bare?: boolean }) {
   const { entries } = useStore();
   const { state, membership } = useAccess('coach');
   const school = state === 'demo' ? 'Wrenfield High' : state === 'approved' && membership ? membership.school : null;
-  if (!school) return <div className="role-dashboard"><AccessWait role="coach" what="Practice goals open"/></div>;
-  const practice = <CoachPractice school={school} students={teamStudents(entries.filter(entry => sameSchool(entry.school, school)))}/>;
+  const entered = school ? teamStudents(entries.filter(entry => sameSchool(entry.school, school))) : [];
+  // Signed in, practice goals live on the coach's season team, so they work before any tournament.
+  const practice = state !== 'demo' ? <CoachTeam entryStudents={entered} tournamentSchool={school ?? ''} fallback={school ? <CoachPractice school={school} students={entered}/> : null}/>
+    : <CoachPractice school={school!} students={entered}/>;
   return bare ? practice : <div className="role-dashboard">{practice}</div>;
 }
 
@@ -243,8 +275,7 @@ function CoachPracticeSection({ bare = false }: { bare?: boolean }) {
 function StudentPracticeSection({ bare = false }: { bare?: boolean }) {
   const { state, membership } = useAccess('student');
   const who = state === 'demo' ? { name: 'Maya Rodriguez', school: 'Wrenfield High' } : state === 'approved' && membership ? { name: membership.rosterName || membership.name, school: membership.school } : null;
-  if (!who) return <div className="role-dashboard"><AccessWait role="student" what="Your practice goals appear"/></div>;
-  const practice = <StudentPractice student={who.name} school={who.school}/>;
+  const practice = state !== 'demo' ? <StudentTeamPractice tournamentStudent={who}/> : <StudentPractice student={who!.name} school={who!.school}/>;
   return bare ? practice : <div className="role-dashboard">{practice}</div>;
 }
 
@@ -257,6 +288,9 @@ function CoachEntries({ onBack, importing = false }: { onBack?: () => void; impo
   return <section className="panel access-wait"><Icon name="lock"/><div><strong>Entries open once the director approves you</strong><small>{state === 'none' ? 'Ask to join a tournament using the form at the top of this page.' : state === 'pending' ? 'Your request is with the director.' : state === 'declined' ? 'Your request was declined.' : 'Checking your access…'}</small></div>{onBack && <Button variant="secondary" icon="arrow" onClick={onBack}>Back to overview</Button>}</section>;
 }
 
+const hatIcon: Record<Role, IconName> = { coach: 'users', judge: 'ballot', director: 'settings', student: 'growth' };
+const hatLabel: Record<Role, string> = { coach: 'Coach', judge: 'Judge', director: 'Director', student: 'Student' };
+
 function DesktopShell({ active, children, title, subtitle, persona = 'coach' }: { active: string; children: ReactNode; title: string; subtitle: string; persona?: Persona }) {
   const [section, setSection] = useState(active);
   const [headerPanel, setHeaderPanel] = useState<'search' | 'help' | null>(null);
@@ -264,6 +298,8 @@ function DesktopShell({ active, children, title, subtitle, persona = 'coach' }: 
   const [reporting, setReporting] = useState(false);
   const navigate = useContext(NavigationContext);
   const { profile: account } = useAuth();
+  // Staff switch hats here: the signed-in account's, or coach and judge in the demo.
+  const hats: Role[] = account ? account.roles.filter(role => role !== 'student') : persona === 'coach' || persona === 'judge' ? ['coach', 'judge'] : [];
   const { tournament, syncError, clearSyncError, live, scheduleChanges } = useStore();
   // Coaches, judges, and students see what the director moved after publishing, until they dismiss it.
   // Coaches also hear when entries open or close. "Got it" is remembered on this device.
@@ -289,7 +325,7 @@ function DesktopShell({ active, children, title, subtitle, persona = 'coach' }: 
   };
   return <div className="desktop-shell"><ErrorArea role={persona} area={showingPrimary ? active : section}/>
     <aside className="sidebar" aria-label="Workspace menu"><Logo/><TournamentSwitcher/>
-      {(persona === 'coach' || persona === 'judge') && <div className="role-switcher"><span>Working as</span><div><button className={persona === 'coach' ? 'active' : ''} onClick={() => navigate('coach')}><Icon name="users" size={15}/> Coach</button><button className={persona === 'judge' ? 'active' : ''} onClick={() => navigate('judge')}><Icon name="ballot" size={15}/> Judge</button></div><small>Switch roles without signing out</small></div>}
+      {hats.length > 1 && hats.includes(persona as Role) && <div className="role-switcher"><span>Working as</span><div>{hats.map(hat => <button key={hat} className={persona === hat ? 'active' : ''} aria-pressed={persona === hat} onClick={() => navigate(hat)}><Icon name={hatIcon[hat]} size={15}/> {hatLabel[hat]}</button>)}</div><small>Switch hats without signing out</small></div>}
       <span className="sidebar-section-label">{persona} workspace</span>
       <nav>
         {items.map(([icon,label]) =>
@@ -605,8 +641,8 @@ function LiveCoachPage() {
           <div className="hero-actions"><Button icon="plus" disabled={!store.entriesOpen} onClick={() => setView('import')}>Add students</Button><Button variant="secondary" icon="sparkle" onClick={() => setView('practice')}>Practice goals</Button><a className="button button-secondary" href={schoolHref(school)}><Icon name="growth"/><span>Season results</span></a></div></div></section>
         <div className="metric-grid"><Metric label="Students entered" value={String(students.length)} note={`${mine.length} entries${multi ? ` · ${multi} in more than one event` : ''}`} icon="users"/><Metric label="Schedule" value={published ? 'Out' : 'Not yet'} note={published ? 'Rooms and times are below' : 'The director publishes it'} icon="clock"/><Metric label="Practice goals" value={String(openGoals)} note="Still to work on" icon="sparkle"/><Metric label="Results" value={store.resultsReleased ? 'Released' : 'Held'} note={store.resultsReleased ? 'Your students can see them' : 'Release after the tournament'} icon={store.resultsReleased ? 'check' : 'lock'}/></div>
         <div className="role-tabs"><button className={view === 'entries' || view === 'import' ? 'active' : ''} onClick={() => setView('entries')}>Team entries</button><button className={view === 'practice' ? 'active' : ''} onClick={() => setView('practice')}>Practice</button><button className={view === 'growth' ? 'active' : ''} onClick={() => setView('growth')}>Student growth</button><button className={view === 'ballots' ? 'active' : ''} onClick={() => setView('ballots')}>Ballots</button><button className={view === 'compare' ? 'active' : ''} onClick={() => setView('compare')}>Compare teams</button><button className={view === 'tab' ? 'active' : ''} onClick={() => setView('tab')}>Live tab</button></div>
-        {view === 'tab' ? <TabSheetBoard audience="coach" school={school}/> : view === 'compare' ? <PlanGate school={school} role="coach" feature="Compare teams"><TeamCompare school={school}/></PlanGate> : view === 'practice' ? <CoachPractice key={practiceFor} school={school} students={students} initial={practiceFor}/> : view === 'growth' ? <PlanGate school={school} role="coach" feature="Student growth"><LiveStudentGrowth school={school} onPractice={name => { setPracticeFor(name); setView('practice'); }}/></PlanGate> : view === 'ballots' ? <><ReleaseResults/><TeamBallots school={school}/></> : <><CoachEntries importing={view === 'import'} onBack={view === 'import' ? () => setView('entries') : undefined}/>{view === 'entries' && <><StudentLinks school={school}/><ResultsPrivacy school={school} students={students.map(student => student.name)}/></>}</>}
-      </> : <AccessWait role="coach" what="Your team page opens"/>}
+        {view === 'tab' ? <TabSheetBoard audience="coach" school={school}/> : view === 'compare' ? <PlanGate school={school} role="coach" feature="Compare teams"><TeamCompare school={school}/></PlanGate> : view === 'practice' ? <CoachTeam key={practiceFor} entryStudents={students} tournamentSchool={school} practiceFor={practiceFor} fallback={<CoachPractice key={practiceFor} school={school} students={students} initial={practiceFor}/>}/> : view === 'growth' ? <PlanGate school={school} role="coach" feature="Student growth"><LiveStudentGrowth school={school} onPractice={name => { setPracticeFor(name); setView('practice'); }}/></PlanGate> : view === 'ballots' ? <><ReleaseResults/><TeamBallots school={school}/></> : <><CoachEntries importing={view === 'import'} onBack={view === 'import' ? () => setView('entries') : undefined}/>{view === 'entries' && <><StudentLinks school={school}/><ResultsPrivacy school={school} students={students.map(student => student.name)}/></>}</>}
+      </> : <><CoachTeam/><AccessWait role="coach" what="Tournament entries open"/></>}
     </div>
   </DesktopShell>;
 }
@@ -631,8 +667,8 @@ function LiveStudentPage() {
           <div className="hero-actions"><Button icon="sparkle" onClick={() => setView('practice')}>My practice goals</Button><a className="button button-secondary" href={studentHref(who.school, who.name)}><Icon name="growth"/><span>My season results</span></a></div></div></section>
         <div className="metric-grid"><Metric label="Events" value={String(mine.length)} note={mine.length > 1 ? loadLabel(mine.length) : mine.length ? 'One event' : 'Your coach enters you'} icon="ballot"/><Metric label="Schedule" value={published ? 'Out' : 'Not yet'} note={published ? 'Your rooms are below' : 'Appears once published'} icon="clock"/><Metric label="Practice goals" value={`${goals.filter(goal => goal.done).length}/${goals.length}`} note="Done so far" icon="sparkle"/><Metric label="Results" value={released ? 'Released' : 'Hidden'} note={released ? 'Your ballots are under My ballots' : 'Until your coach releases them'} icon={released ? 'growth' : 'lock'}/></div>
         <div className="role-tabs"><button className={view === 'today' ? 'active' : ''} onClick={() => setView('today')}>My events</button><button className={view === 'practice' ? 'active' : ''} onClick={() => setView('practice')}>Practice</button><button className={view === 'growth' ? 'active' : ''} onClick={() => setView('growth')}>My growth</button><button className={view === 'ballots' ? 'active' : ''} onClick={() => setView('ballots')}>My ballots</button><button className={view === 'compare' ? 'active' : ''} onClick={() => setView('compare')}>Compare teams</button></div>
-        {view === 'compare' ? <PlanGate school={who.school} role="student" feature="Compare teams"><TeamCompare school={who.school} student={who.name}/></PlanGate> : view === 'practice' ? <StudentPractice student={who.name} school={who.school}/> : view === 'growth' ? <PlanGate school={who.school} role="student" feature="My growth"><LiveMyGrowth school={who.school} student={who.name}/></PlanGate> : view === 'ballots' ? <MyTournamentBallots/> : <><MyEntries/><ResultsPrivacy school={who.school} students={[who.name]} self/></>}
-      </> : <AccessWait role="student" what="Your events and ballots appear"/>}
+        {view === 'compare' ? <PlanGate school={who.school} role="student" feature="Compare teams"><TeamCompare school={who.school} student={who.name}/></PlanGate> : view === 'practice' ? <StudentTeamPractice tournamentStudent={who}/> : view === 'growth' ? <PlanGate school={who.school} role="student" feature="My growth"><LiveMyGrowth school={who.school} student={who.name}/></PlanGate> : view === 'ballots' ? <MyTournamentBallots/> : <><MyEntries/><ResultsPrivacy school={who.school} students={[who.name]} self/></>}
+      </> : <><StudentTeamPractice/><AccessWait role="student" what="Your tournament events and ballots appear"/></>}
     </div>
   </DesktopShell>;
 }
@@ -693,11 +729,13 @@ function Workspace() {
   const skip = <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); const main = document.getElementById('main'); main?.setAttribute('tabindex', '-1'); main?.focus(); }}>Skip to main content</a>;
   const footer = <LegalFooter onOpen={openLegal}/>;
   const signedIn = authConfigured && profile !== null && !recovering;
-  // Signed-in users land on their workspace, or the role chooser if they have several, and can only open their own roles.
-  const allowed = (target: Page) => !signedIn || target === 'signin' || profile!.roles.includes(target as Role);
-  const home: Page = signedIn ? (profile!.roles.length === 1 ? profile!.roles[0] : 'signin') : 'auth';
+  // Signed-in users go straight to a workspace: the one they used last, else their first hat. No role chooser:
+  // a student account is only ever a student, and staff switch hats from the top bar.
+  const allowed = (target: Page) => !signedIn || profile!.roles.includes(target as Role);
+  const home: Page = signedIn ? homeWorkspace(profile!) : 'auth';
   const current = signedIn && (page === 'auth' || !allowed(page)) ? home : page;
   const navigate = (target: Page) => setPage(allowed(target) ? target : home);
+  useEffect(() => { if (signedIn && profile!.roles.includes(current as Role)) rememberWorkspace(profile!.id, current as Role); }, [signedIn, current]); // eslint-disable-line react-hooks/exhaustive-deps
   useRegistrationLanding(signedIn, signedIn ? profile!.roles : [], navigate);
   // Leaving the public calendar: to sign up or sign in (registering a school), or into a workspace.
   const leaveCalendar = (target: CalendarExit) => {
@@ -719,8 +757,8 @@ function Workspace() {
   // A judge's private sign-in link (CoachJudges.tsx), and their rooms page afterwards.
   if (judgeLink) return <div className={dark ? 'app dark' : 'app'}>{skip}<JudgeLinkView key={judgeLink.token ?? 'rooms'} route={judgeLink} go={openJudgeLink} dark={dark} setDark={setDark} onExit={() => setPage(home)}/>{footer}</div>;
   if (publicRoute) return <div className={dark ? 'app dark' : 'app'}>{skip}<PublicResultsView route={publicRoute} onClose={() => openPublic(null)} dark={dark} setDark={setDark}/></div>;
-  if (authConfigured && !signedIn && !demo) return <div className={dark ? 'app dark' : 'app'}>{skip}<AuthPage key={authMode} initialMode={authMode} notice={<RegistrationNotice/>} onDemo={() => { setDemo(true); setPage('signin'); }}/>{footer}</div>;
-  return <NavigationContext.Provider value={navigate}><div className={dark ? 'app dark' : 'app'}>{skip}{signedIn ? <AccountNav page={current} setPage={navigate} dark={dark} setDark={setDark}/> : <PrototypeNav page={current} setPage={navigate} dark={dark} setDark={setDark}/>}{content}{footer}</div></NavigationContext.Provider>;
+  if (authConfigured && !signedIn && !demo) return <div className={dark ? 'app dark' : 'app'}>{skip}<AuthPage key={authMode} initialMode={authMode} initialKind={pendingRegistration() ? 'staff' : undefined} notice={<RegistrationNotice/>} onDemo={() => { setDemo(true); setPage('signin'); }}/>{footer}</div>;
+  return <NavigationContext.Provider value={navigate}><div className={dark ? 'app dark' : 'app'}>{skip}{signedIn ? <AccountNav page={current} setPage={navigate} onHatAdded={role => setPage(role)} dark={dark} setDark={setDark}/> : <PrototypeNav page={current} setPage={navigate} dark={dark} setDark={setDark}/>}{content}{footer}</div></NavigationContext.Provider>;
 }
 
 export default function App() {

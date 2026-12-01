@@ -140,7 +140,9 @@ type Store = {
   judgeCheckedIn: Record<string, boolean>; toggleJudge: (id: string) => void;
   focusNotes: FocusNote[]; sendFocusNote: (text: string, urgent: boolean) => void; markNoteSeen: (id: number) => void;
   /** Practice goals: what a coach asks each student to work on. Saved to the database when signed in. */
-  practiceGoals: PracticeGoal[]; addGoal: (goal: { student: string; school: string; eventId: string; text: string }) => void;
+  practiceGoals: PracticeGoal[]; addGoal: (goal: { student: string; school: string; eventId: string; text: string; teamId?: string | null }) => void;
+  /** Loads practice goals again (after joining a team). */
+  reloadGoals: () => void;
   toggleGoal: (id: string) => void; removeGoal: (id: string) => void;
   practiceLog: PracticeNote[]; addPractice: (text: string) => void;
   reminders: { text: boolean; email: boolean }; setReminders: (r: { text: boolean; email: boolean }) => void;
@@ -369,6 +371,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       api.setJudgeCheckedIn(tournamentId, id, !member.checkedIn).catch(caught => { report(caught); refresh(); });
     },
     practiceGoals: liveGoals,
+    reloadGoals: () => { api.listGoals().then(setLiveGoals).catch(report); },
     addGoal: goal => { api.addGoal(goal).then(saved => setLiveGoals(list => [saved, ...list])).catch(report); },
     toggleGoal: id => { const goal = liveGoals.find(item => item.id === id); if (!goal) return; setLiveGoals(list => list.map(item => item.id === id ? { ...item, done: !item.done } : item)); api.setGoalDone(id, !goal.done).catch(caught => { report(caught); refresh(); }); },
     removeGoal: id => { setLiveGoals(list => list.filter(item => item.id !== id)); api.removeGoal(id).catch(caught => { report(caught); refresh(); }); },
@@ -488,6 +491,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     sendFocusNote: (text, urgent) => setFocusNotes(current => [{ id: Date.now(), text, urgent, sent: 'Just now', seen: false }, ...current]),
     markNoteSeen: id => setFocusNotes(current => current.map(note => note.id === id ? { ...note, seen: true } : note)),
     practiceGoals,
+    reloadGoals: () => undefined,
     addGoal: goal => setPracticeGoals(current => [{ ...goal, id: `g${Date.now()}`, done: false, created: new Date().toLocaleDateString([], { month: 'short', day: 'numeric' }) }, ...current]),
     toggleGoal: id => setPracticeGoals(current => current.map(goal => goal.id === id ? { ...goal, done: !goal.done } : goal)),
     removeGoal: id => setPracticeGoals(current => current.filter(goal => goal.id !== id)),

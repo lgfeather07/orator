@@ -24,9 +24,11 @@ type AuthState = {
   recovering: boolean;
   finishRecovery: () => void;
   signOut: () => Promise<void>;
+  /** Reads the profile again (after adding a hat). */
+  reloadProfile: () => Promise<void>;
 };
 
-const AuthContext = createContext<AuthState>({ loading: false, profile: null, recovering: false, finishRecovery: () => undefined, signOut: async () => undefined });
+const AuthContext = createContext<AuthState>({ loading: false, profile: null, recovering: false, finishRecovery: () => undefined, signOut: async () => undefined, reloadProfile: async () => undefined });
 export const useAuth = () => useContext(AuthContext);
 
 const cleanRoles = (value: unknown): Role[] => Array.isArray(value) ? allRoles.filter(role => value.includes(role)) : [];
@@ -66,15 +68,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = async () => { await supabase?.auth.signOut(); setProfile(null); };
-  return <AuthContext.Provider value={{ loading, profile, recovering, finishRecovery: () => setRecovering(false), signOut }}>{children}</AuthContext.Provider>;
+  const reloadProfile = async () => { const { data } = await supabase!.auth.getSession(); if (data.session) setProfile(await loadProfile(data.session)); };
+  return <AuthContext.Provider value={{ loading, profile, recovering, finishRecovery: () => setRecovering(false), signOut, reloadProfile }}>{children}</AuthContext.Provider>;
 }
 
-const roleCards: { id: Role; icon: IconName; title: string; description: string }[] = [
-  { id: 'student', icon: 'growth', title: 'Student', description: 'I compete' },
-  { id: 'judge', icon: 'ballot', title: 'Judge', description: 'I judge rounds' },
+/** Staff hats. One staff account can wear several and switch between them; students have a student account. */
+export const hatCards: { id: Exclude<Role, 'student'>; icon: IconName; title: string; description: string }[] = [
   { id: 'coach', icon: 'users', title: 'Coach', description: 'I coach a team' },
+  { id: 'judge', icon: 'ballot', title: 'Judge', description: 'I judge rounds' },
   { id: 'director', icon: 'settings', title: 'Director', description: 'I run tournaments' },
 ];
+export type AccountKind = 'student' | 'staff';
+/** A student account has only the student role; anything else is a staff account. */
+export const isStudentAccount = (roles: Role[]) => !roles.some(role => role !== 'student');
 
 const friendly = (message: string) => {
   if (/invalid login credentials/i.test(message)) return 'That email and password don’t match an account. Check them and try again.';
@@ -87,7 +93,7 @@ const friendly = (message: string) => {
 
 type Mode = 'signin' | 'signup' | 'forgot' | 'sent-confirm' | 'sent-reset' | 'reset';
 
-export function AuthPage({ onDemo, initialMode = 'signin', notice }: { onDemo?: () => void; initialMode?: 'signin' | 'signup'; notice?: ReactNode }) {
+export function AuthPage({ onDemo, initialMode = 'signin', initialKind, notice }: { onDemo?: () => void; initialMode?: 'signin' | 'signup'; initialKind?: AccountKind; notice?: ReactNode }) {
   const { recovering, finishRecovery } = useAuth();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
@@ -95,20 +101,24 @@ export function AuthPage({ onDemo, initialMode = 'signin', notice }: { onDemo?: 
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [school, setSchool] = useState('');
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [kind, setKind] = useState<AccountKind | ''>(initialKind ?? '');
+  const [hats, setHats] = useState<Role[]>(['coach']);
   const [agreed, setAgreed] = useState(false);
   const [ageOk, setAgeOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const current: Mode = recovering ? 'reset' : mode;
   const go = (next: Mode) => { setMode(next); setError(''); setPassword(''); };
-  const toggleRole = (role: Role) => setRoles(list => list.includes(role) ? list.filter(item => item !== role) : [...list, role]);
+  const toggleHat = (role: Role) => setHats(list => list.includes(role) ? list.filter(item => item !== role) : [...list, role]);
+  const roles: Role[] = kind === 'student' ? ['student'] : hats;
+  const startSignup = (next: AccountKind) => { setKind(next); go('signup'); };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
     if (!supabase) { setError('Accounts aren’t connected yet. This is the demo, so use “Explore the demo” below.'); return; }
-    if (current === 'signup' && roles.length === 0) { setError('Choose at least one role.'); return; }
+    if (current === 'signup' && !kind) { setError('Choose student or staff first.'); return; }
+    if (current === 'signup' && roles.length === 0) { setError('Choose at least one: coach, judge or director.'); return; }
     if (current === 'signup' && (!agreed || !ageOk)) { setError('Please confirm both boxes to create an account.'); return; }
     if ((current === 'signup' || current === 'reset') && password.length < 8) { setError('Use a password with at least 8 characters.'); return; }
     setBusy(true);
@@ -135,8 +145,8 @@ export function AuthPage({ onDemo, initialMode = 'signin', notice }: { onDemo?: 
   };
 
   const titles: Record<Mode, [string, string]> = {
-    signin: ['Sign in to Orator', 'One account for every tournament role.'],
-    signup: ['Create your account', 'Students, judges, coaches, and directors all start here.'],
+    signin: ['Sign in to Orator', 'Students and staff sign in here. Your account opens your own workspace.'],
+    signup: kind === 'student' ? ['Create your student account', 'For competitors. Your coach gives you a team code to join.'] : kind === 'staff' ? ['Create your staff account', 'For coaches, judges, and directors. Wear as many hats as you need.'] : ['Create your account', 'Which describes you?'],
     forgot: ['Reset your password', 'Enter your email and we’ll send you a reset link.'],
     'sent-confirm': ['Check your email', `We sent a confirmation link to ${email}. Open it to finish creating your account.`],
     'sent-reset': ['Check your email', `If ${email} has an account, a reset link is on its way.`],
@@ -159,23 +169,29 @@ export function AuthPage({ onDemo, initialMode = 'signin', notice }: { onDemo?: 
       </aside>
       <section className="auth-card">
         <h1>{titles[current][0]}</h1><p className="auth-lead">{titles[current][1]}</p>{notice}
-        {current === 'sent-confirm' || current === 'sent-reset' ? <div className="auth-sent"><span className="success-icon"><Icon name="check" size={26}/></span><p>Didn’t get it? Check your spam folder, or go back and try again.</p><Button variant="secondary" onClick={() => go('signin')}>Back to sign in</Button></div> : <form onSubmit={submit} noValidate={false}>
-          {current === 'signup' && <>
+        {current === 'signup' && !kind ? <div className="auth-kinds">
+          <button type="button" className="auth-kind" onClick={() => startSignup('student')}><Icon name="growth" size={22}/><span><strong>I’m a student</strong><small>I compete. See my rounds, ballots, practice goals, and growth.</small></span><Icon name="arrow" size={16}/></button>
+          <button type="button" className="auth-kind" onClick={() => startSignup('staff')}><Icon name="users" size={22}/><span><strong>I’m a coach, judge or director</strong><small>One account for every hat you wear. Switch between them any time.</small></span><Icon name="arrow" size={16}/></button>
+          <div className="auth-links"><span>Already have an account?</span><button type="button" onClick={() => go('signin')}>Sign in</button></div>
+        </div> : current === 'sent-confirm' || current === 'sent-reset' ? <div className="auth-sent"><span className="success-icon"><Icon name="check" size={26}/></span><p>Didn’t get it? Check your spam folder, or go back and try again.</p><Button variant="secondary" onClick={() => go('signin')}>Back to sign in</Button></div> : <form onSubmit={submit} noValidate={false}>
+          {current === 'signup' && kind && <>
+            <div className="auth-kind-chosen"><Icon name={kind === 'student' ? 'growth' : 'users'} size={16}/><span>{kind === 'student' ? 'Student account' : 'Coach, judge or director account'}</span><button type="button" onClick={() => { setKind(''); setError(''); }}>Change</button></div>
             <label className="auth-field"><span>Full name</span><input value={name} onChange={event => setName(event.target.value)} autoComplete="name" required/></label>
-            <label className="auth-field"><span>School or organization <small>Optional</small></span><input value={school} onChange={event => setSchool(event.target.value)} autoComplete="organization"/></label>
-            <fieldset className="auth-roles"><legend>How will you use Orator? <small>Choose all that apply</small></legend>{roleCards.map(role => <label key={role.id} className={roles.includes(role.id) ? 'on' : ''}><input type="checkbox" checked={roles.includes(role.id)} onChange={() => toggleRole(role.id)}/><Icon name={role.icon} size={18}/><span><strong>{role.title}</strong><small>{role.description}</small></span></label>)}</fieldset>
+            <label className="auth-field"><span>{kind === 'student' ? 'School' : 'School or organization'} <small>Optional</small></span><input value={school} onChange={event => setSchool(event.target.value)} autoComplete="organization"/></label>
+            {kind === 'staff' && <fieldset className="auth-roles auth-hats"><legend>Which hats do you wear? <small>Choose all that apply. You can add more later.</small></legend>{hatCards.map(role => <label key={role.id} className={hats.includes(role.id) ? 'on' : ''}><input type="checkbox" checked={hats.includes(role.id)} onChange={() => toggleHat(role.id)}/><Icon name={role.icon} size={18}/><span><strong>{role.title}</strong><small>{role.description}</small></span></label>)}</fieldset>}
           </>}
           {current !== 'reset' && <label className="auth-field"><span>Email</span><input type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required/></label>}
           {current === 'signin' && passwordField('Password', 'current-password')}
           {current === 'signup' && passwordField('Password · at least 8 characters', 'new-password')}
           {current === 'signup' && <div className="auth-consent">
             <label><input type="checkbox" checked={agreed} onChange={event => setAgreed(event.target.checked)} required/><span>I agree to the <a href="/#/terms" target="_blank" rel="noopener">Terms</a> and the <a href="/#/privacy" target="_blank" rel="noopener">Privacy policy</a>.</span></label>
-            <label><input type="checkbox" checked={ageOk} onChange={event => setAgeOk(event.target.checked)} required/><span>I’m 13 or older. If I’m under 18, my coach and a parent or guardian know I’m using Orator.</span></label>
+            <label><input type="checkbox" checked={ageOk} onChange={event => setAgeOk(event.target.checked)} required/><span>{kind === 'student' ? 'I’m 13 or older. If I’m under 18, my coach and a parent or guardian know I’m using Orator.' : 'I’m 18 or older, or I’m under 18 and my coach or tournament director knows I’m judging.'}</span></label>
           </div>}
           {current === 'reset' && passwordField('New password · at least 8 characters', 'new-password')}
           {error && <p className="auth-error" role="alert"><Icon name="warning" size={15}/> {error}</p>}
           <button className="button button-primary auth-submit" type="submit" disabled={busy || (current === 'signup' && (!agreed || !ageOk))}>{busy ? 'One moment…' : current === 'signin' ? 'Sign in' : current === 'signup' ? 'Create account' : current === 'forgot' ? 'Send reset link' : 'Save new password'}</button>
-          {current === 'signin' && <div className="auth-links"><button type="button" onClick={() => go('forgot')}>Forgot password?</button><button type="button" onClick={() => go('signup')}>Create an account</button></div>}
+          {current === 'signin' && <div className="auth-links"><button type="button" onClick={() => go('forgot')}>Forgot password?</button></div>}
+          {current === 'signin' && <div className="auth-new"><span>New to Orator?</span><button type="button" onClick={() => startSignup('student')}><Icon name="growth" size={15}/> Student sign-up</button><button type="button" onClick={() => startSignup('staff')}><Icon name="users" size={15}/> Coach, judge or director sign-up</button></div>}
           {current === 'signup' && <div className="auth-links"><span>Already have an account?</span><button type="button" onClick={() => go('signin')}>Sign in</button></div>}
           {current === 'forgot' && <div className="auth-links"><button type="button" onClick={() => go('signin')}>Back to sign in</button></div>}
         </form>}

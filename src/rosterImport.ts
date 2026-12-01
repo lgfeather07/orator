@@ -125,3 +125,9 @@ export function readJudges(text: string): { rows: JudgeRow[]; error: string } {
   }).filter(row => row.name || row.email || row.phone);
   return { rows, error: rows.length ? '' : 'We found no judges in that.' };
 }
+
+/** A season roster: names one per line, or rows pasted from a spreadsheet with the name first, then any events. */
+export function readNames(text: string): { name: string; events: string[] }[] {
+  return splitRows(text).map(row => row.map(cell => cell.trim())).filter(row => row[0] && !/^(student|students|name|full name|student name)$/i.test(row[0]))
+    .map(row => ({ name: row[0].replace(/\s+/g, ' '), events: [...new Set(row.slice(1).flatMap(cell => cell.split(/[;,/]/)).map(part => findEvent(part.trim())).filter((id): id is string => !!id))] }));
+}

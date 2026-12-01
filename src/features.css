@@ -1099,3 +1099,58 @@ button.tournament-chip:hover, button.tournament-chip[aria-expanded="true"] { bor
 .jb-offline-banner { margin-bottom: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; color: var(--ink); background: var(--accent-soft, var(--brand-soft)); border: 1px solid var(--accent, var(--brand)); border-radius: 12px; font-size: 13.5px; line-height: 1.45; }
 .jb-offline-banner svg { flex: none; margin-top: 2px; color: var(--accent-ink, var(--brand)); }
 .room-waiting { color: var(--ink); }
+
+/* ── Sign-up: student or staff, then hats ─────────────────────────────── */
+.auth-kinds { display: grid; gap: 10px; }
+.auth-kind { width: 100%; padding: 16px; display: grid; grid-template-columns: 26px 1fr 18px; align-items: center; gap: 12px; color: var(--brand); text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+.auth-kind:hover, .auth-kind:focus-visible { border-color: var(--brand); background: var(--brand-soft); }
+.auth-kind span { display: flex; flex-direction: column; gap: 3px; color: var(--ink); }
+.auth-kind strong { font-size: 14px; }
+.auth-kind small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.auth-kind-chosen { padding: 8px 10px; display: flex; align-items: center; gap: 8px; color: var(--brand); background: var(--brand-soft); border-radius: 10px; font-size: 12.5px; font-weight: 700; }
+.auth-kind-chosen span { flex: 1; color: var(--ink); }
+.auth-kind-chosen button { min-height: 28px; padding: 0 4px; color: var(--brand); background: transparent; border: 0; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.auth-hats { grid-template-columns: repeat(3, 1fr); }
+.auth-new { margin-top: 4px; padding-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+.auth-new span { width: 100%; }
+.auth-new button { min-height: 32px; padding: 0; display: inline-flex; align-items: center; gap: 5px; color: var(--brand); background: transparent; border: 0; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+@media (max-width: 520px) { .auth-hats { grid-template-columns: 1fr; } }
+
+/* ── Add a hat (signed-in staff) ───────────────────────────────────────── */
+.add-hat > button { min-height: 34px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; color: var(--muted); background: transparent; border: 1px dashed var(--border); border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.add-hat > button:hover { color: var(--brand); border-color: var(--brand); }
+
+/* ── Season team (works without a tournament) ─────────────────────────── */
+.team-home { display: grid; gap: 14px; }
+.team-start-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.team-start-grid form, .team-join-form { display: grid; gap: 10px; align-content: start; }
+.team-start-grid form { padding: 14px; border: 1px solid var(--border); border-radius: 12px; }
+.team-start-grid h3 { margin: 0; font-size: 14px; }
+.team-start label.field, .team-join label.field, .team-add label.field { display: grid; gap: 5px; font-size: 12px; font-weight: 700; }
+.team-start label.field small, .team-add label.field small { color: var(--muted); font-weight: 500; }
+.team-start input, .team-join input, .team-add textarea { min-height: 40px; padding: 8px 10px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 13px; }
+.team-join input { max-width: 220px; letter-spacing: 3px; text-transform: uppercase; font-family: var(--font-mono, ui-monospace, monospace); }
+.team-start-grid form:last-child input { letter-spacing: 3px; font-family: var(--font-mono, ui-monospace, monospace); }
+.team-join-form { grid-template-columns: auto auto; justify-content: start; align-items: end; }
+.team-join.compact { margin-top: 14px; }
+.team-codes { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+.team-code { flex: 1 1 260px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--brand-soft); border-radius: 12px; }
+.team-code > span { display: flex; flex-direction: column; gap: 2px; }
+.team-code strong { font-family: var(--font-mono, ui-monospace, monospace); font-size: 22px; letter-spacing: 4px; color: var(--ink); }
+.team-code small { color: var(--muted); font-size: 12px; }
+.team-codes .gs-hide { align-self: center; }
+.team-add { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; }
+.team-add textarea { resize: vertical; }
+.team-note { margin: 10px 0 0; display: flex; align-items: center; gap: 6px; color: var(--success, #1f7a4d); font-size: 12.5px; }
+.team-list { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.team-list li { padding: 8px 10px; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 10px; }
+.team-list .who { display: flex; flex-direction: column; min-width: 0; }
+.team-list .who small { color: var(--muted); font-size: 12px; }
+.role-tabs button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 720px) {
+  .team-start-grid, .team-add { grid-template-columns: 1fr; }
+  .team-join-form { grid-template-columns: 1fr; }
+  .team-list li { grid-template-columns: auto 1fr auto; }
+  .team-list li .badge { grid-column: 2; justify-self: start; }
+}
+.team-codes .gs-hide { padding: 4px 8px; color: var(--muted); background: none; border: 0; font: inherit; font-size: 12.5px; text-decoration: underline; cursor: pointer; }

@@ -273,8 +273,8 @@ export async function setJudgeCheckedIn(tournamentId: string, userId: string, ch
   if (error) fail(error.message);
 }
 
-type GoalRecord = { id: string; school: string; student: string; event_id: string; goal: string; done: boolean; created_at: string };
-const toGoal = (row: GoalRecord): PracticeGoal => ({ id: row.id, school: row.school, student: row.student, eventId: row.event_id, text: row.goal, done: row.done, created: new Date(row.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }) });
+type GoalRecord = { id: string; school: string; student: string; event_id: string; goal: string; done: boolean; created_at: string; team_id?: string | null };
+const toGoal = (row: GoalRecord): PracticeGoal => ({ id: row.id, school: row.school, student: row.student, eventId: row.event_id, text: row.goal, done: row.done, created: new Date(row.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }), teamId: row.team_id ?? null });
 
 /** Practice goals the signed-in user can see: their team's (coach) or their own (student). */
 export async function listGoals(): Promise<PracticeGoal[]> {
@@ -283,8 +283,8 @@ export async function listGoals(): Promise<PracticeGoal[]> {
   return ((data ?? []) as GoalRecord[]).map(toGoal);
 }
 
-export async function addGoal(goal: { school: string; student: string; eventId: string; text: string }): Promise<PracticeGoal> {
-  const { data, error } = await db().from('practice_goals').insert({ school: goal.school, student: goal.student, event_id: goal.eventId, goal: goal.text }).select('*').single();
+export async function addGoal(goal: { school: string; student: string; eventId: string; text: string; teamId?: string | null }): Promise<PracticeGoal> {
+  const { data, error } = await db().from('practice_goals').insert({ school: goal.school, student: goal.student, event_id: goal.eventId, goal: goal.text, ...(goal.teamId ? { team_id: goal.teamId } : {}) }).select('*').single();
   if (error) fail(error.message);
   return toGoal(data as GoalRecord);
 }

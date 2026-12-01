@@ -11,7 +11,7 @@ const initials = (name: string) => name.split(/\s+/).map(part => part[0]).join('
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** One student's practice goals. A coach can add and remove them; both coach and student tick them off. */
-export function GoalList({ student, school, canEdit, events }: { student: string; school: string; canEdit: boolean; events?: string[] }) {
+export function GoalList({ student, school, canEdit, events, teamId }: { student: string; school: string; canEdit: boolean; events?: string[]; teamId?: string }) {
   const { practiceGoals, addGoal, toggleGoal, removeGoal } = useStore();
   const [draft, setDraft] = useState('');
   const [eventId, setEventId] = useState('');
@@ -24,7 +24,7 @@ export function GoalList({ student, school, canEdit, events }: { student: string
   </li>;
   return <div className="goal-list">
     <div className="goal-progress"><span><strong>{done.length} of {goals.length}</strong> goals done</span><Progress value={goals.length ? Math.round((done.length / goals.length) * 100) : 0} label={`${first}’s practice goals done`}/></div>
-    {canEdit && <form className="goal-add" onSubmit={event => { event.preventDefault(); if (!draft.trim()) return; addGoal({ student, school, eventId, text: draft.trim() }); setDraft(''); }}>
+    {canEdit && <form className="goal-add" onSubmit={event => { event.preventDefault(); if (!draft.trim()) return; addGoal({ student, school, eventId, text: draft.trim(), teamId }); setDraft(''); }}>
       <input aria-label={`New goal for ${first}`} value={draft} maxLength={300} onChange={event => setDraft(event.target.value)} placeholder={`e.g. “Pause after the opening story”`}/>
       <select aria-label="Event for this goal" value={eventId} onChange={event => setEventId(event.target.value)}><option value="">Any event</option>{(events?.length ? events : ballotEvents.map(event => event.id)).map(id => <option key={id} value={id}>{eventName(id)}</option>)}</select>
       <button className="button button-primary" type="submit" disabled={!draft.trim()}><Icon name="plus"/><span>Add goal</span></button>
@@ -48,7 +48,8 @@ export function weakestSection(rows: MarkRow[]) {
 }
 
 /** Coach: pick a student, see where judges mark them lowest, and set practice goals. */
-export function CoachPractice({ school, students, initial = '' }: { school: string; students: { name: string; events: string[] }[]; initial?: string }) {
+/** With `teamId`, new goals go on the coach's season team (they work with no tournament). */
+export function CoachPractice({ school, students, initial = '', teamId }: { school: string; students: { name: string; events: string[] }[]; initial?: string; teamId?: string }) {
   const store = useStore();
   const [chosen, setChosen] = useState(initial);
   const student = students.find(item => item.name === chosen) ?? students[0];
@@ -77,14 +78,14 @@ export function CoachPractice({ school, students, initial = '' }: { school: stri
     </nav>
     <section className="panel practice-main">
       <div className="panel-head"><div><h2>{student.name}’s practice goals</h2><p>{first} sees these on their own Practice tab and can tick them off.</p></div></div>
-      <GoalList student={student.name} school={school} canEdit events={student.events}/>
+      <GoalList student={student.name} school={school} canEdit events={student.events} teamId={teamId}/>
     </section>
     <aside className="panel focus-panel practice-insight"><div className="panel-head"><div><h2>Coaching opportunity</h2><p>From {first}’s ballots{insight ? ` · ${insight.ballots} so far` : ''}</p></div><Icon name="sparkle"/></div>
       <div className="focus-content">{teamRows === null ? <p>Loading {first}’s ballots…</p> : insight ? <>
         <span className="state-icon"><Icon name="growth"/></span>
         <blockquote>Judges mark {first} lowest on <strong>{insight.weakest.name}</strong> in {eventName(insight.weakest.eventId)}: {insight.weakest.average.toFixed(1)} of {MARK_MAX} on average. {insight.strongest.name} in {eventName(insight.strongest.eventId)} is strongest at {insight.strongest.average.toFixed(1)}.</blockquote>
-        <Button icon="plus" onClick={() => store.addGoal({ student: student.name, school, eventId: insight.weakest.eventId, text: suggestion })}>Add “{suggestion}”</Button>
-      </> : <p className="goal-empty">Suggestions appear here once {first} has submitted ballots. Until then, add goals from what you see in practice.</p>}</div>
+        <Button icon="plus" onClick={() => store.addGoal({ student: student.name, school, eventId: insight.weakest.eventId, text: suggestion, teamId })}>Add “{suggestion}”</Button>
+      </> : <p className="goal-empty">Suggestions appear here once judges have scored {first} at a tournament. Until then, add goals from what you see in practice.</p>}</div>
     </aside>
   </div>;
 }

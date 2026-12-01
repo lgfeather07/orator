@@ -32,7 +32,8 @@ begin
   select coalesce(array_agg(value), '{}') into requested
     from jsonb_array_elements_text(coalesce(new.raw_user_meta_data -> 'roles', '[]'::jsonb)) as value;
   select coalesce(array_agg(role), '{}') into allowed
-    from unnest(array['student', 'judge', 'coach', 'director']) as role where role = any (requested);
+    from unnest(array['judge', 'coach', 'director']) as role where role = any (requested);
+  -- An account is either a student or staff (any of coach, judge, director), never both.
   if cardinality(allowed) = 0 then allowed := array['student']; end if;
   insert into public.profiles (id, full_name, school, roles)
   values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name', ''), coalesce(new.raw_user_meta_data ->> 'school', ''), allowed)
