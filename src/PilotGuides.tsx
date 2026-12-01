@@ -97,6 +97,7 @@ export function JudgeQuickStartPrint() {
         <ul className="pg-list">
           <li>Under <b>1 · Score speakers</b>, give a <b>score out of 50</b>. Most scores fall between 35 and 50.</li>
           <li>Or mark each of the five criteria 1–10; when all five are marked they add up to the score. If the director requires section marks, mark all five.</li>
+          <li>Optional but helpful: under “What should this speaker work on most?”, tap one section. It goes to their coach as a practice suggestion.</li>
           <li>Enter the speaking <b>time</b> (minutes and seconds). More than 30 seconds outside the limit lowers the speaker one rank, applied for you.</li>
         </ul>
       </section>

@@ -337,8 +337,8 @@ begin
           values (b.tournament, b.round, b.room, b.event_id, b.class_a, b.tournament_id, b.section_id)
           on conflict do nothing returning id into copy;
         if copy is not null then
-          insert into public.ballot_entries (ballot_id, speaker_code, speaker_name, school, present, rank, rating, time_seconds, time_penalty, section_marks, reason, disqualifications, comments)
-            select copy, e.speaker_code, e.speaker_name, e.school, e.present, e.rank, e.rating, e.time_seconds, e.time_penalty, e.section_marks, e.reason, e.disqualifications, e.comments
+          insert into public.ballot_entries (ballot_id, speaker_code, speaker_name, school, present, rank, rating, time_seconds, time_penalty, section_marks, focus, reason, disqualifications, comments)
+            select copy, e.speaker_code, e.speaker_name, e.school, e.present, e.rank, e.rating, e.time_seconds, e.time_penalty, e.section_marks, e.focus, e.reason, e.disqualifications, e.comments
             from public.ballot_entries e where e.ballot_id = b.id;
           insert into public.ballot_private_notes (ballot_id, speaker_code, note) select copy, n.speaker_code, n.note from public.ballot_private_notes n where n.ballot_id = b.id;
           if b.status = 'submitted' then update public.ballots x set status = 'submitted' where x.id = copy; end if;

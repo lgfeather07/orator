@@ -1215,3 +1215,15 @@ button.tournament-chip:hover, button.tournament-chip[aria-expanded="true"] { bor
 .fl-find > :not(.panel-head), .fl-rounds > :not(.panel-head) { margin-left: 18px; margin-right: 18px; }
 .fl-find > .fl-search, .fl-rounds > .fl-tabs { margin-top: 16px; }
 @media (max-width: 640px) { .fl-find > :not(.panel-head), .fl-rounds > :not(.panel-head) { margin-left: 12px; margin-right: 12px; } }
+
+/* ── Judge's one-tap "work on" pick ───────────────────────────────────── */
+.jb-focus { margin: 14px 0 0; padding: 12px; border: 1px dashed var(--border); border-radius: 12px; }
+.jb-focus legend { padding: 0 4px; display: flex; flex-direction: column; gap: 2px; }
+.jb-focus legend strong { font-size: 13px; }
+.jb-focus legend small { color: var(--muted); font-size: 12px; }
+.jb-focus-options { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+.jb-focus-options button { min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.jb-focus-options button:hover { border-color: var(--brand); }
+.jb-focus-options button.selected { color: #fff; background: var(--brand); border-color: var(--brand); }
+.jb-focus-nudge { margin: 12px 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.jb-focus-nudge button { padding: 0; color: var(--brand); background: none; border: 0; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

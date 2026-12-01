@@ -123,6 +123,7 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   await phone.waitForSelector('.jb-strip'); await phone.waitForTimeout(900);
   const top = await phone.evaluate(() => document.querySelector('.jb').getBoundingClientRect().top);
   check(top >= 0 && top < 300, `phone: an opened ballot is in view (top at ${Math.round(top)}px)`);
+  check(await phone.locator('.jb-focus-options button').count() === 5, 'phone: the ballot offers a one-tap “work on” pick');
   await sideways('ballot');
   await phone.goto(SITE + '#/results'); await phone.waitForTimeout(600); await sideways('public results');
 

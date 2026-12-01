@@ -39,6 +39,9 @@ create table if not exists public.ballot_entries (
   primary key (ballot_id, speaker_code),
   constraint ballot_entries_no_ties unique (ballot_id, rank) deferrable initially deferred
 );
+-- Added Dec 2026: the one section the judge says this speaker should work on most (an index into the event's
+-- criteria), or null. A single optional tap, so coaches get practice suggestions without full section marks.
+alter table public.ballot_entries add column if not exists focus smallint check (focus between 0 and 9);
 
 -- General comments, added after the first version of this script.
 alter table public.ballot_entries add column if not exists comments text not null default '';

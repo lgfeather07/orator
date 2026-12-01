@@ -4,7 +4,7 @@
  */
 
 /** The fields of a submitted ballot entry that growth needs (a TeamBallotRow fits). */
-export type GrowthBallot = { speaker: string; eventId: string; tournament: string; round: number; rank: number | null; rating: number | null; present: boolean | null; marks: number[]; submittedAt: string | null };
+export type GrowthBallot = { speaker: string; eventId: string; tournament: string; round: number; rank: number | null; rating: number | null; present: boolean | null; marks: number[]; focus?: number | null; submittedAt: string | null };
 
 /** One tournament in one event. rating and rank are null when no ballot gave one (paper ballots may skip points). */
 export type GrowthPoint = { tournament: string; label: string; when: string; rating: number | null; rank: number | null; ballots: number };

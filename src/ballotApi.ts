@@ -10,6 +10,8 @@ export type EntryInput = {
   timePenalty: boolean; marks: number[]; comments: string; reason: string; disqualifications: string[]; note: string;
   /** The speech's title or thesis, as the speaker gave it or the judge wrote it down. */
   title?: string;
+  /** The criteria section the judge says this speaker should work on most (an index), or null. */
+  focus?: number | null;
 };
 
 export type SavedBallot = {
@@ -31,7 +33,8 @@ export async function loadBallot(key: BallotKey): Promise<SavedBallot | null> {
   if (error) fail(error.message);
   if (!ballot) return null;
   const [entries, notes] = await Promise.all([
-    db.from('ballot_entries').select('speaker_code, speaker_name, school, present, rank, rating, time_seconds, time_penalty, section_marks, comments, reason, disqualifications, speech_title').eq('ballot_id', ballot.id),
+    // Every column (*), so a database without the newest columns (focus) still loads.
+    db.from('ballot_entries').select('*').eq('ballot_id', ballot.id),
     db.from('ballot_private_notes').select('speaker_code, note').eq('ballot_id', ballot.id),
   ]);
   if (entries.error) fail(entries.error.message);
@@ -42,7 +45,7 @@ export async function loadBallot(key: BallotKey): Promise<SavedBallot | null> {
     entries: (entries.data ?? []).map(row => ({
       code: row.speaker_code, name: row.speaker_name, school: row.school, present: row.present, rank: row.rank, rating: row.rating,
       timeSeconds: row.time_seconds, timePenalty: row.time_penalty, marks: row.section_marks ?? [], comments: row.comments ?? '', reason: row.reason, title: row.speech_title ?? '',
-      disqualifications: row.disqualifications ?? [], note: noteFor.get(row.speaker_code) ?? '',
+      disqualifications: row.disqualifications ?? [], note: noteFor.get(row.speaker_code) ?? '', focus: row.focus ?? null,
     })),
   };
 }
@@ -62,11 +65,14 @@ export async function saveBallot(key: BallotKey, id: string | null, eventId: str
     if (error) fail(/row-level security/i.test(error.message) ? 'Only accounts with the Judge role can save a ballot.' : error.message);
     ballotId = data!.id as string;
   }
-  const saved = await db.from('ballot_entries').upsert(entries.map(entry => ({
+  const rows = (withFocus: boolean) => entries.map(entry => ({
     ballot_id: ballotId, speaker_code: entry.code, speaker_name: entry.name, school: entry.school, present: entry.present, rank: entry.rank,
     rating: entry.rating, time_seconds: entry.timeSeconds, time_penalty: entry.timePenalty, section_marks: entry.marks, comments: entry.comments, reason: entry.reason,
-    disqualifications: entry.disqualifications, speech_title: entry.title ?? '',
-  })), { onConflict: 'ballot_id,speaker_code' });
+    disqualifications: entry.disqualifications, speech_title: entry.title ?? '', ...(withFocus ? { focus: entry.focus ?? null } : {}),
+  }));
+  let saved = await db.from('ballot_entries').upsert(rows(true), { onConflict: 'ballot_id,speaker_code' });
+  // Before the database has the focus column (supabase/ballots.sql), save the ballot without it rather than fail.
+  if (saved.error && /focus/.test(saved.error.message)) saved = await db.from('ballot_entries').upsert(rows(false), { onConflict: 'ballot_id,speaker_code' });
   if (saved.error) fail(saved.error.message);
   const notes = await db.from('ballot_private_notes').upsert(entries.map(entry => ({ ballot_id: ballotId, speaker_code: entry.code, note: entry.note })), { onConflict: 'ballot_id,speaker_code' });
   if (notes.error) fail(notes.error.message);
@@ -80,7 +86,7 @@ export async function saveBallot(key: BallotKey, id: string | null, eventId: str
 
 export type TeamBallotRow = {
   key: string; speaker: string; school: string; rank: number | null; rating: number | null; timeSeconds: number | null; timePenalty: boolean;
-  marks: number[]; comments: string; reason: string; disqualifications: string[]; present: boolean | null;
+  marks: number[]; comments: string; reason: string; disqualifications: string[]; present: boolean | null; focus: number | null;
   judge: string; tournament: string; round: number; eventId: string; submittedAt: string | null;
 };
 
@@ -91,7 +97,7 @@ export type TeamBallotRow = {
 export async function loadTeamBallots(school: string, tournamentId: string): Promise<TeamBallotRow[]> {
   const db = supabase ?? fail('Accounts are not connected.');
   const { data, error } = await db.from('ballot_entries')
-    .select('ballot_id, speaker_code, speaker_name, school, present, rank, rating, time_seconds, time_penalty, section_marks, comments, reason, disqualifications, ballots!inner(judge_name, tournament, tournament_id, round, event_id, status, submitted_at)')
+    .select('*, ballots!inner(judge_name, tournament, tournament_id, round, event_id, status, submitted_at)')
     .eq('ballots.status', 'submitted').eq('ballots.tournament_id', tournamentId).ilike('school', school.replace(/[%_\\]/g, '\\$&'));
   if (error) fail(error.message);
   type Parent = { judge_name: string; tournament: string; round: number; event_id: string; submitted_at: string | null };
@@ -100,7 +106,7 @@ export async function loadTeamBallots(school: string, tournamentId: string): Pro
     return {
       key: `${row.ballot_id}-${row.speaker_code}`, speaker: row.speaker_name, school: row.school, rank: row.rank, rating: row.rating,
       timeSeconds: row.time_seconds, timePenalty: row.time_penalty, marks: row.section_marks ?? [], comments: row.comments ?? '', reason: row.reason,
-      disqualifications: row.disqualifications ?? [], present: row.present,
+      disqualifications: row.disqualifications ?? [], present: row.present, focus: row.focus ?? null,
       judge: parent.judge_name, tournament: parent.tournament, round: parent.round, eventId: parent.event_id, submittedAt: parent.submitted_at,
     };
   }).sort((a, b) => (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''));
@@ -124,10 +130,10 @@ export async function loadSeasonBallots(school: string): Promise<GrowthBallot[]>
     if (/season_ballots|could not find|schema cache/i.test(error.message)) throw new Error('Season growth needs the latest database update (supabase/all_in_one.sql).');
     throw new Error(error.message);
   }
-  type Row = { speaker: string; event_id: string; tournament: string; round: number; rank: number | null; rating: number | null; section_marks: number[] | null; present: boolean | null; submitted_at: string | null };
+  type Row = { speaker: string; event_id: string; tournament: string; round: number; rank: number | null; rating: number | null; section_marks: number[] | null; focus?: number | null; present: boolean | null; submitted_at: string | null };
   return ((data ?? []) as Row[]).map(row => ({
     speaker: row.speaker, eventId: row.event_id, tournament: row.tournament, round: row.round, rank: row.rank, rating: row.rating,
-    marks: row.section_marks ?? [], present: row.present, submittedAt: row.submitted_at,
+    marks: row.section_marks ?? [], focus: row.focus ?? null, present: row.present, submittedAt: row.submitted_at,
   }));
 }
 
@@ -162,12 +168,12 @@ export async function listMyReleasedBallots(tournamentId: string): Promise<TeamB
   const { data: ballots, error } = await db.from('ballots').select('id, judge_name, tournament, round, event_id, submitted_at').eq('tournament_id', tournamentId).eq('status', 'submitted');
   if (error) fail(error.message);
   const rows = await Promise.all((ballots ?? []).map(async ballot => {
-    const { data, error: entryError } = await db.from('ballot_entries').select('speaker_code, speaker_name, school, present, rank, rating, time_seconds, time_penalty, section_marks, comments, reason, disqualifications').eq('ballot_id', ballot.id);
+    const { data, error: entryError } = await db.from('ballot_entries').select('*').eq('ballot_id', ballot.id);
     if (entryError) fail(entryError.message);
     return (data ?? []).map(row => ({
       key: `${ballot.id}-${row.speaker_code}`, speaker: row.speaker_name as string, school: row.school as string, rank: row.rank as number | null, rating: row.rating as number | null,
       timeSeconds: row.time_seconds as number | null, timePenalty: row.time_penalty as boolean, marks: (row.section_marks ?? []) as number[], comments: (row.comments ?? '') as string, reason: row.reason as string,
-      disqualifications: (row.disqualifications ?? []) as string[], present: row.present as boolean | null,
+      disqualifications: (row.disqualifications ?? []) as string[], present: row.present as boolean | null, focus: (row.focus ?? null) as number | null,
       judge: ballot.judge_name as string, tournament: ballot.tournament as string, round: ballot.round as number, eventId: ballot.event_id as string, submittedAt: ballot.submitted_at as string | null,
     }));
   }));

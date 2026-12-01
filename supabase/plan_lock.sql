@@ -52,7 +52,7 @@ grant execute on function private.has_active_plan(text) to authenticated;
 -- 42501 with hint 'coach_plan_required' when the school has no plan running.
 drop function if exists public.season_ballots(text);
 create function public.season_ballots(school text)
-returns table (speaker text, event_id text, tournament text, round int, rank int, rating int, section_marks int[], present boolean, submitted_at timestamptz)
+returns table (speaker text, event_id text, tournament text, round int, rank int, rating int, section_marks int[], focus smallint, present boolean, submitted_at timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
 declare
   wanted text := lower(btrim(coalesce(season_ballots.school, '')));
@@ -71,7 +71,7 @@ begin
       using errcode = 'insufficient_privilege', hint = 'coach_plan_required';
   end if;
   return query
-    select e.speaker_name, b.event_id, coalesce(t.name, b.tournament), b.round, e.rank, e.rating, e.section_marks, e.present, b.submitted_at
+    select e.speaker_name, b.event_id, coalesce(t.name, b.tournament), b.round, e.rank, e.rating, e.section_marks, e.focus, e.present, b.submitted_at
     from public.ballot_entries e
     join public.ballots b on b.id = e.ballot_id
     join public.tournaments t on t.id = b.tournament_id

@@ -9,7 +9,8 @@ import { clearDraft, isConnectionProblem, localKey, outboxRefusal, queueSubmit, 
 import { ballotRoundLabel } from './semis';
 
 /** `score` is the judge's points out of 50. `marks` are optional 1–10 section marks; when all five are given, they make the score. */
-type SpeakerBallot = { marks: number[]; score?: string; minutes: string; seconds: string; general: string; comment: string; note: string; dq: string[]; title?: string };
+/** `focus` is the one criteria section the judge says the speaker should work on most (an index), if they picked one. */
+type SpeakerBallot = { marks: number[]; score?: string; minutes: string; seconds: string; general: string; comment: string; note: string; dq: string[]; title?: string; focus?: number | null };
 
 const MIN_COMMENT = 40;
 
@@ -187,7 +188,7 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
     return {
       code: item.code, name: item.name, school: item.school, present: presence ? presence === 'present' : null,
       rank: place >= 0 ? place + 1 : null, rating: ratingOf(data) || null, timeSeconds: secondsOf(data), timePenalty: flagsFor(item.code).penalty,
-      marks: data.marks, comments: data.general, reason: data.comment, disqualifications: data.dq, note: data.note, title: titleOf(item.code),
+      marks: data.marks, comments: data.general, reason: data.comment, disqualifications: data.dq, note: data.note, title: titleOf(item.code), focus: data.focus ?? null,
     };
   });
 
@@ -214,7 +215,7 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
           next[entry.code] = {
             marks: [0, 1, 2, 3, 4].map(index => entry.marks[index] || 0),
             minutes: entry.timeSeconds === null ? '' : String(Math.floor(entry.timeSeconds / 60)), seconds: entry.timeSeconds === null ? '' : String(entry.timeSeconds % 60).padStart(2, '0'),
-            general: entry.comments, comment: entry.reason, note: entry.note, dq: entry.disqualifications, title: entry.title ?? '',
+            general: entry.comments, comment: entry.reason, note: entry.note, dq: entry.disqualifications, title: entry.title ?? '', focus: entry.focus ?? null,
             score: entry.marks.some(Boolean) || entry.rating === null ? '' : String(entry.rating),
           };
           setSpeakerPresence(entry.code, entry.present === null ? undefined : entry.present ? 'present' : 'absent');
@@ -362,6 +363,10 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
                 <button key={value} className={value === ballot.marks[index] ? 'selected' : ''} aria-label={`Mark ${value}`} onClick={() => { update({ marks: ballot.marks.map((old, i) => i === index ? value : old) }); const next = ballot.marks.findIndex((old, i) => i > index && !old); if (next >= 0) setOpen(next); }}>{value}</button>)}</div></div>}
             </div>}
           </div>)}
+          <fieldset className="jb-focus">
+            <legend><strong>What should {speaker.name.split(' ')[0]} work on most?</strong><small>Optional · one tap · goes to their coach as a practice suggestion</small></legend>
+            <div className="jb-focus-options">{event.criteria.map((item, index) => <button type="button" key={item.name} className={ballot.focus === index ? 'selected' : ''} aria-pressed={ballot.focus === index} onClick={() => update({ focus: ballot.focus === index ? null : index })}>{ballot.focus === index && <Icon name="check" size={13}/>}{item.name}</button>)}</div>
+          </fieldset>
           <p className="jb-extra"><Icon name="info" size={14}/> {marking ? (marksRequired ? `This tournament asks for a mark from 1 to ${MARK_MAX} in every section. The five marks add up to the score.` : `Mark all five sections and they add up to the score below, or leave them blank and type the score yourself.`) : 'Use these as a guide, then give a score out of 50 below.'}</p>
         </section>
 
@@ -448,6 +453,8 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
         <div className={unfinished.length ? 'bad' : 'ok'}><Icon name={unfinished.length ? 'warning' : 'check'}/><span><strong>{unfinished.length ? `${unfinished.length} speaker${unfinished.length > 1 ? 's still need' : ' still needs'} scoring` : 'Every speaker is scored'}</strong><small>{unfinished.length ? `${firstNames(unfinished)} ${unfinished.length > 1 ? 'need' : 'needs'} a score out of 50 (and all five section marks if any are marked), a time, and written feedback.` : 'Scores, times, and written feedback are complete.'}</small></span>{unfinished.length > 0 && <button onClick={() => { goTo(unfinished[0]); setTab('score'); }}>Finish {firstName(unfinished[0])}</button>}</div>
         <div className={notCheckedIn.length ? 'bad' : 'ok'}><Icon name={notCheckedIn.length ? 'warning' : 'check'}/><span><strong>{notCheckedIn.length ? `${notCheckedIn.length} speaker${notCheckedIn.length > 1 ? 's' : ''} not checked in` : 'Attendance recorded'}</strong><small>{notCheckedIn.length ? `Mark ${firstNames(notCheckedIn)} as present or no-show.` : 'Everyone is marked present or no-show.'}</small></span>{notCheckedIn.length > 0 && <button onClick={() => { goTo(notCheckedIn[0]); setTab('score'); }}>Check in {firstName(notCheckedIn[0])}</button>}</div>
       </div>
+      {finalRanked.length > 0 && (() => { const missing = finalRanked.filter(code => ballots[code]?.focus === null || ballots[code]?.focus === undefined);
+        return <p className="jb-focus-nudge"><Icon name={missing.length ? 'sparkle' : 'check'} size={14}/> {missing.length ? <>Optional: say what {firstNames(missing)} should work on most. Their coach turns it into a practice goal. <button type="button" onClick={() => { goTo(missing[0]); setTab('score'); }}>Add it</button></> : 'Every speaker has a “work on” pick for their coach.'}</p>; })()}
       <p className="jb-rule jb-rank-rule"><Icon name="info" size={14}/> Rank speakers on performance. Anyone more than 30 seconds outside the time limit is placed one rank lower automatically, so they can finish below a speaker with {lower}.</p>
 
       <div className="jb-nav"><Button variant="secondary" onClick={() => setTab('score')}>Back to scoring</Button>{saveLine}<Button disabled={!canSubmit || submitting || queued} onClick={submit}>{submitting ? 'Submitting…' : queued ? 'Waiting for internet' : 'Submit ballot'}</Button></div>

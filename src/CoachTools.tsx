@@ -105,10 +105,10 @@ export function TeamBallots({ school: forSchool }: { school?: string } = {}) {
           <Icon name="chevron"/>
         </button>
         {open === row.key && row.present !== false && <div className="team-ballot-detail">
-          <div className="team-ballot-flags">{row.timeSeconds !== null && <Badge tone={row.timePenalty ? 'danger' : 'neutral'} icon="clock">{clock(row.timeSeconds)}{row.timePenalty ? ' · lowered one rank' : ''}</Badge>}{row.disqualifications.map(reason => <Badge key={reason} tone="danger" icon="warning">DQ reported: {reason}</Badge>)}</div>
+          <div className="team-ballot-flags">{row.timeSeconds !== null && <Badge tone={row.timePenalty ? 'danger' : 'neutral'} icon="clock">{clock(row.timeSeconds)}{row.timePenalty ? ' · lowered one rank' : ''}</Badge>}{row.disqualifications.map(reason => <Badge key={reason} tone="danger" icon="warning">DQ reported: {reason}</Badge>)}{row.focus !== null && event?.criteria[row.focus] && <Badge tone="pink" icon="sparkle">Work on: {event.criteria[row.focus].name}</Badge>}</div>
           {row.comments && <div className="team-ballot-text"><small>Comments</small><p>{row.comments}</p></div>}
           {row.reason && <div className="team-ballot-text"><small>Reason for decision</small><p>{row.reason}</p></div>}
-          <dl>{(event?.criteria ?? []).map((item, index) => <div key={item.name}><dt>{item.name}</dt><dd>{row.marks[index] ?? '—'}<small>/{MARK_MAX}</small></dd></div>)}</dl>
+          {row.marks.some(Boolean) && <dl>{(event?.criteria ?? []).map((item, index) => <div key={item.name}><dt>{item.name}</dt><dd>{row.marks[index] || '—'}<small>/{MARK_MAX}</small></dd></div>)}</dl>}
         </div>}
       </article>;
     })}</div>}
@@ -154,10 +154,10 @@ export function MyTournamentBallots() {
           <Icon name="chevron"/>
         </button>
         {open === row.key && row.present !== false && <div className="team-ballot-detail">
-          <div className="team-ballot-flags">{row.timeSeconds !== null && <Badge tone={row.timePenalty ? 'danger' : 'neutral'} icon="clock">{clock(row.timeSeconds)}{row.timePenalty ? ' · lowered one rank' : ''}</Badge>}</div>
+          <div className="team-ballot-flags">{row.timeSeconds !== null && <Badge tone={row.timePenalty ? 'danger' : 'neutral'} icon="clock">{clock(row.timeSeconds)}{row.timePenalty ? ' · lowered one rank' : ''}</Badge>}{row.focus !== null && event?.criteria[row.focus] && <Badge tone="pink" icon="sparkle">Work on: {event.criteria[row.focus].name}</Badge>}</div>
           {row.comments && <div className="team-ballot-text"><small>Comments</small><p>{row.comments}</p></div>}
           {row.reason && <div className="team-ballot-text"><small>Reason for decision</small><p>{row.reason}</p></div>}
-          <dl>{(event?.criteria ?? []).map((item, index) => <div key={item.name}><dt>{item.name}</dt><dd>{row.marks[index] ?? '—'}<small>/{MARK_MAX}</small></dd></div>)}</dl>
+          {row.marks.some(Boolean) && <dl>{(event?.criteria ?? []).map((item, index) => <div key={item.name}><dt>{item.name}</dt><dd>{row.marks[index] || '—'}<small>/{MARK_MAX}</small></dd></div>)}</dl>}
         </div>}
       </article>;
     })}</div>}

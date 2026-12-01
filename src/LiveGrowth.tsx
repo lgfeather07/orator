@@ -4,7 +4,7 @@ import { ballotEvents } from './ballots';
 import { loadSeasonBallots, PlanRequiredError } from './ballotApi';
 import { PlanLocked } from './CoachPlan';
 import { GrowthChart, type Scale } from './Growth';
-import { weakestSection } from './Practice';
+import { insightText, weakestSection } from './Practice';
 import { loadPublished, sameName } from './publicResultsApi';
 import { buildGrowth, highlights, trend, type GrowthBallot, type GrowthPoint, type StudentGrowthStats } from './growthStats';
 
@@ -114,7 +114,7 @@ export function LiveStudentGrowth({ school, onPractice }: { school: string; onPr
     </section>
     <aside className="panel focus-panel"><div className="panel-head"><div><h2>Coaching opportunity</h2><p>From {first}’s ballots</p></div><Icon name="sparkle"/></div>
       <div className="focus-content"><span className="state-icon"><Icon name="growth"/></span>
-        <blockquote>{insight ? `Judges mark ${first}’s ${insight.weakest.name.toLowerCase()} lowest in ${eventName(insight.weakest.eventId)} (${insight.weakest.average.toFixed(1)} of 10 across ${plural(insight.weakest.count, 'ballot')}). ${insight.strongest.name} in ${eventName(insight.strongest.eventId)} is the strongest.`
+        <blockquote>{insight ? insightText(insight, first, eventName)
           : gain ? `${first}’s ${eventName(mostImproved!)} is up ${gain.toFixed(1)} rating points since the first tournament.` : `Once judges mark sections on ${first}’s ballots, this shows the one to work on first.`}</blockquote>
         <div className="focus-tags">{strongest && <Badge tone="success" icon="check">Strongest: {eventName(strongest)}</Badge>}{mostImproved && <Badge tone="pink" icon="growth">Most improved: {eventName(mostImproved)}</Badge>}</div>
         <Button icon="plus" onClick={() => onPractice(student.student)}>Create practice goal</Button></div></aside>
@@ -144,7 +144,7 @@ export function LiveMyGrowth({ school, student }: { school: string; student: str
       {delta !== null && <Badge tone={delta >= 0 ? 'success' : 'warning'} icon="growth">{signed(delta)} points in {eventName(active)}</Badge>}</div>
     <EventTabs stats={mine} active={active} onChange={setEventId} label="Your events"/>
     <Charts points={points}/>
-    {insight && <p className="growth-note"><Icon name="sparkle" size={14}/> Focus: judges mark your {insight.weakest.name.toLowerCase()} lowest in {eventName(active)} ({insight.weakest.average.toFixed(1)} of 10). Your {insight.strongest.name.toLowerCase()} is your strongest.</p>}
+    {insight && <p className="growth-note"><Icon name="sparkle" size={14}/> Focus: {insightText(insight, '', eventName, true)}</p>}
     <p className="growth-note"><Icon name="check" size={14}/> From {plural(points.reduce((sum, point) => sum + point.ballots, 0), 'ballot')} your coach has released.</p>
   </section>;
 }

@@ -93,6 +93,9 @@ create table if not exists public.ballot_entries (
   primary key (ballot_id, speaker_code),
   constraint ballot_entries_no_ties unique (ballot_id, rank) deferrable initially deferred
 );
+-- Added Dec 2026: the one section the judge says this speaker should work on most (an index into the event's
+-- criteria), or null. A single optional tap, so coaches get practice suggestions without full section marks.
+alter table public.ballot_entries add column if not exists focus smallint check (focus between 0 and 9);
 
 -- General comments, added after the first version of this script.
 alter table public.ballot_entries add column if not exists comments text not null default '';
@@ -1774,8 +1777,8 @@ begin
           values (b.tournament, b.round, b.room, b.event_id, b.class_a, b.tournament_id, b.section_id)
           on conflict do nothing returning id into copy;
         if copy is not null then
-          insert into public.ballot_entries (ballot_id, speaker_code, speaker_name, school, present, rank, rating, time_seconds, time_penalty, section_marks, reason, disqualifications, comments)
-            select copy, e.speaker_code, e.speaker_name, e.school, e.present, e.rank, e.rating, e.time_seconds, e.time_penalty, e.section_marks, e.reason, e.disqualifications, e.comments
+          insert into public.ballot_entries (ballot_id, speaker_code, speaker_name, school, present, rank, rating, time_seconds, time_penalty, section_marks, focus, reason, disqualifications, comments)
+            select copy, e.speaker_code, e.speaker_name, e.school, e.present, e.rank, e.rating, e.time_seconds, e.time_penalty, e.section_marks, e.focus, e.reason, e.disqualifications, e.comments
             from public.ballot_entries e where e.ballot_id = b.id;
           insert into public.ballot_private_notes (ballot_id, speaker_code, note) select copy, n.speaker_code, n.note from public.ballot_private_notes n where n.ballot_id = b.id;
           if b.status = 'submitted' then update public.ballots x set status = 'submitted' where x.id = copy; end if;
@@ -2709,7 +2712,7 @@ grant execute on function private.has_active_plan(text) to authenticated;
 -- 42501 with hint 'coach_plan_required' when the school has no plan running.
 drop function if exists public.season_ballots(text);
 create function public.season_ballots(school text)
-returns table (speaker text, event_id text, tournament text, round int, rank int, rating int, section_marks int[], present boolean, submitted_at timestamptz)
+returns table (speaker text, event_id text, tournament text, round int, rank int, rating int, section_marks int[], focus smallint, present boolean, submitted_at timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
 declare
   wanted text := lower(btrim(coalesce(season_ballots.school, '')));
@@ -2728,7 +2731,7 @@ begin
       using errcode = 'insufficient_privilege', hint = 'coach_plan_required';
   end if;
   return query
-    select e.speaker_name, b.event_id, coalesce(t.name, b.tournament), b.round, e.rank, e.rating, e.section_marks, e.present, b.submitted_at
+    select e.speaker_name, b.event_id, coalesce(t.name, b.tournament), b.round, e.rank, e.rating, e.section_marks, e.focus, e.present, b.submitted_at
     from public.ballot_entries e
     join public.ballots b on b.id = e.ballot_id
     join public.tournaments t on t.id = b.tournament_id

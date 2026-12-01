@@ -5,6 +5,8 @@ import { ballotEvents, MARK_MAX } from './ballots';
 import { loadSeasonBallots, loadTeamBallots } from './ballotApi';
 import { pastBallots } from './PastBallots';
 import { sameSchool, type PracticeGoal } from './tournament';
+import { insightText, weakestSection } from './insight';
+export { insightText, weakestSection } from './insight';
 
 const eventName = (id: string) => ballotEvents.find(event => event.id === id)?.name ?? '';
 const initials = (name: string) => name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
@@ -36,17 +38,6 @@ export function GoalList({ student, school, canEdit, events, teamId }: { student
   </div>;
 }
 
-export type MarkRow = { eventId: string; marks: number[] };
-/** The section a student scores lowest in, across their ballots: a starting point for a practice goal. */
-export function weakestSection(rows: MarkRow[]) {
-  const totals = new Map<string, { eventId: string; name: string; sum: number; count: number }>();
-  rows.forEach(row => { const criteria = ballotEvents.find(event => event.id === row.eventId)?.criteria ?? []; row.marks.forEach((mark, index) => { if (!mark || !criteria[index]) return; const key = `${row.eventId}|${index}`; const item = totals.get(key) ?? { eventId: row.eventId, name: criteria[index].name, sum: 0, count: 0 }; item.sum += mark; item.count++; totals.set(key, item); }); });
-  const list = [...totals.values()].filter(item => item.count > 0).map(item => ({ ...item, average: item.sum / item.count }));
-  if (list.length === 0) return null;
-  const weakest = list.reduce((a, b) => b.average < a.average ? b : a), strongest = list.reduce((a, b) => b.average > a.average ? b : a);
-  return { weakest, strongest, ballots: rows.length };
-}
-
 /** Coach: pick a student, see where judges mark them lowest, and set practice goals. */
 /** With `teamId`, new goals go on the coach's season team (they work with no tournament). */
 export function CoachPractice({ school, students, initial = '', teamId }: { school: string; students: { name: string; events: string[] }[]; initial?: string; teamId?: string }) {
@@ -55,14 +46,14 @@ export function CoachPractice({ school, students, initial = '', teamId }: { scho
   const student = students.find(item => item.name === chosen) ?? students[0];
   // Real ballots for a signed-in coach: the whole season with the coach plan, otherwise this tournament's (free).
   // Sample ballots in the demo.
-  const [teamRows, setTeamRows] = useState<{ speaker: string; eventId: string; marks: number[] }[] | null>(store.live ? null : pastBallots.map(ballot => ({ speaker: ballot.student, eventId: ballot.eventId, marks: ballot.marks })));
+  const [teamRows, setTeamRows] = useState<{ speaker: string; eventId: string; marks: number[]; focus?: number | null }[] | null>(store.live ? null : pastBallots.map(ballot => ({ speaker: ballot.student, eventId: ballot.eventId, marks: ballot.marks })));
   const tournamentId = store.tournamentId;
   useEffect(() => {
     if (!store.live) return;
     let active = true;
     const thisTournament = () => tournamentId ? loadTeamBallots(school, tournamentId) : Promise.resolve([]);
     loadSeasonBallots(school).catch(thisTournament)
-      .then(rows => active && setTeamRows(rows.map(row => ({ speaker: row.speaker, eventId: row.eventId, marks: row.marks }))))
+      .then(rows => active && setTeamRows(rows.map(row => ({ speaker: row.speaker, eventId: row.eventId, marks: row.marks, focus: row.focus ?? null }))))
       .catch(() => active && setTeamRows([]));
     return () => { active = false; };
   }, [store.live, school, tournamentId]);
@@ -83,9 +74,9 @@ export function CoachPractice({ school, students, initial = '', teamId }: { scho
     <aside className="panel focus-panel practice-insight"><div className="panel-head"><div><h2>Coaching opportunity</h2><p>From {first}’s ballots{insight ? ` · ${insight.ballots} so far` : ''}</p></div><Icon name="sparkle"/></div>
       <div className="focus-content">{teamRows === null ? <p>Loading {first}’s ballots…</p> : insight ? <>
         <span className="state-icon"><Icon name="growth"/></span>
-        <blockquote>Judges mark {first} lowest on <strong>{insight.weakest.name}</strong> in {eventName(insight.weakest.eventId)}: {insight.weakest.average.toFixed(1)} of {MARK_MAX} on average. {insight.strongest.name} in {eventName(insight.strongest.eventId)} is strongest at {insight.strongest.average.toFixed(1)}.</blockquote>
+        <blockquote>{insightText(insight, first, eventName)}</blockquote>
         <Button icon="plus" onClick={() => store.addGoal({ student: student.name, school, eventId: insight.weakest.eventId, text: suggestion, teamId })}>Add “{suggestion}”</Button>
-      </> : <p className="goal-empty">Suggestions appear here once judges mark the sections (like delivery or organization) on {first}’s ballots. Until then, add goals from what you see in practice.</p>}</div>
+      </> : <p className="goal-empty">Suggestions appear here once judges say what {first} should work on, or mark the sections, on their ballots. Until then, add goals from what you see in practice.</p>}</div>
     </aside>
   </div>;
 }
