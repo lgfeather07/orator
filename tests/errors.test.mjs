@@ -38,6 +38,7 @@ test('failed requests are described without content, and some are skipped', () =
   assert.equal(describeRequest('POST', 'https://x.supabase.co/rest/v1/app_errors', 500), null, 'a failing report is never reported');
   assert.equal(describeRequest('POST', 'https://x.supabase.co/auth/v1/token', 400), null, 'a wrong password is not an app error');
   assert.equal(describeRequest('GET', 'https://x.supabase.co/rest/v1/ballots', 200), null);
+  assert.equal(describeRequest('POST', 'https://x.supabase.co/rest/v1/rpc/season_ballots', 403, '42501'), null, 'no coach plan is not an app error');
   assert.equal(describeRequest('GET', 'https://x.supabase.co/rest/v1/ballots', 400, 'Maya Rodriguez'), 'GET ballots failed (400)', 'odd codes are dropped');
 });
 

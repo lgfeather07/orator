@@ -77,6 +77,8 @@ export function describeRequest(method: string, url: string, status: number, cod
   const target = requestTarget(url);
   if (target === 'app_errors') return null;
   if (target.startsWith('auth ') && status >= 400 && status < 500) return null;
+  // The season sweep is refused on purpose when a school has no coach plan; the app falls back to one tournament.
+  if (target === 'rpc season_ballots' && status === 403) return null;
   if (status !== 0 && status < 400) return null;
   const safeCode = /^[\w-]{1,12}$/.test(code) ? code : '';
   return status === 0 ? `${method.toUpperCase()} ${target}: no response (offline or blocked)` : `${method.toUpperCase()} ${target} failed (${status}${safeCode ? `, ${safeCode}` : ''})`;

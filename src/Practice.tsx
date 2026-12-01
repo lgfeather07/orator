@@ -85,7 +85,7 @@ export function CoachPractice({ school, students, initial = '', teamId }: { scho
         <span className="state-icon"><Icon name="growth"/></span>
         <blockquote>Judges mark {first} lowest on <strong>{insight.weakest.name}</strong> in {eventName(insight.weakest.eventId)}: {insight.weakest.average.toFixed(1)} of {MARK_MAX} on average. {insight.strongest.name} in {eventName(insight.strongest.eventId)} is strongest at {insight.strongest.average.toFixed(1)}.</blockquote>
         <Button icon="plus" onClick={() => store.addGoal({ student: student.name, school, eventId: insight.weakest.eventId, text: suggestion, teamId })}>Add “{suggestion}”</Button>
-      </> : <p className="goal-empty">Suggestions appear here once judges have scored {first} at a tournament. Until then, add goals from what you see in practice.</p>}</div>
+      </> : <p className="goal-empty">Suggestions appear here once judges mark the sections (like delivery or organization) on {first}’s ballots. Until then, add goals from what you see in practice.</p>}</div>
     </aside>
   </div>;
 }
