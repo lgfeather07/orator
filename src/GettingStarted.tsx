@@ -22,7 +22,7 @@ export function GettingStarted({ onStep }: { onStep: (step: number) => void }) {
     { title: 'Invite coaches', detail: 'Send coaches the link below. They create a free coach account, register their school, and you approve them on the People tab.', done: schools > 0 },
     { title: 'Coaches add students and judges', detail: 'Each coach can paste their roster straight from a spreadsheet or another site’s export, and list the judges they’re bringing. Judges get a private sign-in link, no account needed.', done: entries.length > 0, action: { label: 'Entries', run: () => onStep(1) } },
     { title: 'Close entries and build the schedule', detail: 'Orator places speakers and judges, keeps judges away from their own schools, and flags any problems.', done: sections.length > 0, action: { label: 'Schedule', run: () => onStep(3) } },
-    { title: 'Publish, run the day, end it', detail: 'Publishing sends everyone their rooms. Judges score on their phones, finals are worked out for you, and ending the tournament sends each school its invoice.', done: tournament.status === 'running', action: { label: 'Review', run: () => onStep(4) } },
+    { title: 'Publish, run the day, end it', detail: 'Publishing sends everyone their rooms; turn on the live page under Details so parents can follow along. Judges score on their phones, finals are worked out for you, and ending the tournament sends each school its invoice.', done: tournament.status === 'running', action: { label: 'Review', run: () => onStep(4) } },
   ];
   const left = steps.filter(step => !step.done).length;
   const copy = async () => {

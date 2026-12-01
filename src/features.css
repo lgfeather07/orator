@@ -1154,3 +1154,64 @@ button.tournament-chip:hover, button.tournament-chip[aria-expanded="true"] { bor
   .team-list li .badge { grid-column: 2; justify-self: start; }
 }
 .team-codes .gs-hide { padding: 4px 8px; color: var(--muted); background: none; border: 0; font: inherit; font-size: 12.5px; text-decoration: underline; cursor: pointer; }
+
+/* ── Follow live (parents and spectators) ─────────────────────────────── */
+.fl-layout { display: grid; gap: 16px; }
+.fl-hero h1 { margin: 6px 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1.05; overflow-wrap: anywhere; }
+.fl-hero p { margin: 0; color: var(--muted); }
+.fl-hero-meta { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.fl-hero-meta small { color: var(--muted); font-size: 12.5px; }
+.fl-hero-meta a { color: var(--brand); font-weight: 700; font-size: 13px; }
+.fl-empty { padding: 36px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; color: var(--muted); }
+.fl-empty h1, .fl-empty h2 { margin: 0; color: var(--ink); font-size: 20px; }
+.fl-muted { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+.fl-search { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-height: 44px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.fl-search:focus-within { border-color: var(--brand); }
+.fl-search input { flex: 1; min-width: 0; min-height: 42px; color: var(--ink); background: transparent; border: 0; outline: none; font: inherit; font-size: 15px; }
+.fl-people { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.fl-people li { padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--border); border-radius: 10px; }
+.fl-people li > span, .fl-student header span, .fl-room header span, .fl-room li > span:last-child, .fl-when, .fl-where { display: flex; flex-direction: column; min-width: 0; }
+.fl-people small, .fl-student small, .fl-room small { color: var(--muted); font-size: 12px; }
+.fl-people button { min-height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px; color: var(--brand); background: var(--surface); border: 1px solid var(--brand); border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+.fl-people button.on { color: #fff; background: var(--brand); }
+.fl-students { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.fl-student { padding: 12px; background: var(--brand-soft); border-radius: 12px; }
+.fl-student header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.fl-unstar { width: 30px; height: 30px; display: grid; place-items: center; color: var(--muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
+.fl-student ol { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.fl-student li { padding: 8px 10px; display: grid; grid-template-columns: 86px 1fr auto; align-items: center; gap: 10px; background: var(--surface); border-radius: 9px; }
+.fl-student li.next { outline: 2px solid var(--brand); }
+.fl-student li.done { opacity: .7; }
+.fl-tabs { flex-wrap: wrap; }
+.fl-tabs button { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.fl-tabs button small { color: var(--muted); font-size: 11px; font-weight: 500; }
+.fl-progress { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.fl-progress strong { color: var(--ink); }
+.fl-contest h3 { margin: 18px 0 8px; font-size: 15px; }
+.fl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.fl-room { padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.fl-room.done { background: var(--surface-2, var(--surface)); }
+.fl-room header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.fl-room header strong { font-size: 15px; }
+.fl-room ol { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.fl-room li { display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 7px; }
+.fl-room li strong { font-size: 13px; font-weight: 600; }
+.fl-room li.starred { background: var(--brand-soft); }
+.fl-order { width: 22px; height: 22px; display: grid; place-items: center; color: var(--muted); border: 1px solid var(--border); border-radius: 50%; font-family: var(--font-mono); font-size: 11px; }
+.fl-privacy { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.fl-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.fl-list a { padding: 14px 16px; display: grid; grid-template-columns: 1fr auto 18px; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.fl-list a:hover { border-color: var(--brand); }
+.fl-list a span { display: flex; flex-direction: column; gap: 3px; }
+.fl-list small { color: var(--muted); font-size: 12.5px; }
+.fl-setting { margin-top: 16px; }
+@media (max-width: 640px) {
+  .fl-hero h1 { font-size: 32px; }
+  .fl-student li { grid-template-columns: 70px 1fr; }
+  .fl-student li .badge { grid-column: 2; justify-self: start; }
+  .fl-students, .fl-grid { grid-template-columns: 1fr; }
+}
+.fl-find, .fl-rounds { padding-bottom: 18px; }
+.fl-find > :not(.panel-head), .fl-rounds > :not(.panel-head) { margin-left: 18px; margin-right: 18px; }
+.fl-find > .fl-search, .fl-rounds > .fl-tabs { margin-top: 16px; }
+@media (max-width: 640px) { .fl-find > :not(.panel-head), .fl-rounds > :not(.panel-head) { margin-left: 12px; margin-right: 12px; } }

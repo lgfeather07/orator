@@ -1,4 +1,5 @@
 import { DirectorCoachJudges } from './CoachJudges';
+import { FollowSetting } from './Follow';
 import { useState, type ReactNode } from 'react';
 import { Avatar, Badge, Button, Icon, Progress } from './ui';
 import { roundSpeakers, tournamentJudges, useStore } from './store';
@@ -93,6 +94,7 @@ export function DirectorSetup({ judges }: { judges: ReactNode }) {
       <FeeSettings editable={editable}/>
       <EntryLimits editable={editable}/>
       <ListingSettings editable={editable}/>
+      <FollowSetting/>
       <div className="events-offered">
         <div className="field-label"><span>Events offered</span><small>{offered.length} of {ballotEvents.length} · official NSAA ballot built in for each</small></div>
         <div className="event-checks">{ballotEvents.map(event => <label key={event.id} className={offered.includes(event.id) ? 'on' : ''}>

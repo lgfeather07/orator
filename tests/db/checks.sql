@@ -253,4 +253,21 @@ select pg_temp.check(exists (select 1 from practice_goals where goal = 'Project 
 select pg_temp.as_user('coach');
 select pg_temp.check(not exists (select 1 from practice_goals where goal = 'Project to the back row'), 'a tournament coach of the same school does not see another coach''s team goals');
 
+-- ── Follow a tournament live (parents and spectators, no account)
+reset role;
+update sections set entry_ids = (select array_agg(id order by student) from entries where tournament_id = :'tid' and event_id = 'info') where tournament_id = :'tid' and room = 'Room 2';
+set role anon;
+select pg_temp.check(follow_tournament(:'tid') is null, 'the live page is off until the director turns it on');
+reset role; set role authenticated;
+select pg_temp.as_user('director');
+update tournaments set settings = settings || '{"followLive": true}' where id = :'tid';
+reset role; set role anon;
+select follow_tournament(:'tid') as follow \gset
+select pg_temp.check((:'follow'::jsonb -> 'tournament' ->> 'name') = 'CI Invitational', 'anyone can open the live page once it is on');
+select pg_temp.check((select string_agg(x ->> 'name', ',') from jsonb_array_elements(:'follow'::jsonb -> 'sections') s, jsonb_array_elements(s -> 'speakers') x) = 'Name withheld,Sam Speaker', 'the live page lists speakers in order, with withheld names hidden');
+select pg_temp.check((select bool_and((s ->> 'done')::boolean = (s ->> 'room' = 'Room 2')) from jsonb_array_elements(:'follow'::jsonb -> 'sections') s), 'the live page shows which rooms have a submitted ballot');
+select pg_temp.check(:'follow' not like '%judge%' and :'follow' not like '%Olive%', 'the live page never shows judges');
+select pg_temp.check(exists (select 1 from followable_tournaments() where id = :'tid'), 'the tournament is listed among live pages');
+reset role; set role authenticated;
+
 \echo All database checks passed.

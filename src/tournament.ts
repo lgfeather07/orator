@@ -55,6 +55,8 @@ export type Tournament = {
   noviceTeamPoints?: boolean;
   /** Public calendar listing (see Calendar.tsx). Listed by default for new tournaments. */
   listed?: boolean;
+  /** The public live page for parents and spectators (supabase/follow.sql). Off unless the director turns it on. */
+  followLive?: boolean;
   /** City or venue shown on the calendar. */
   city?: string;
   /** The real date (YYYY-MM-DD) for sorting and filtering. `date` stays the text people read. */

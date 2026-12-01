@@ -87,6 +87,18 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   await page.getByRole('button', { name: /^Add 1 judge/ }).click(); await page.waitForTimeout(300);
   check(/Pat Rivera/.test(await page.locator('.cj-list').innerText()), 'pasted judges are added');
 
+  // Parents and spectators: the live page, once the director turns it on and publishes the schedule.
+  await role('Director'); await page.locator('.director-tabs button', { hasText: 'Setup' }).click(); await page.getByRole('tab', { name: 'Details' }).click();
+  await page.getByLabel('Let anyone follow the tournament live').check();
+  await page.getByRole('tab', { name: 'Schedule' }).click(); const build = page.getByRole('button', { name: /Build schedule|Rebuild/ }).first(); if (await build.count()) await build.click();
+  await page.getByRole('tab', { name: 'Review' }).click();
+  for (const step of [/^Publish/, /^Start/]) { const button = page.locator('.run-steps button', { hasText: step }).first(); if (await button.count() && await button.isEnabled()) await button.click(); await page.waitForTimeout(200); }
+  await page.goto(SITE + '#/follow/demo'); await page.waitForSelector('.fl-room');
+  await page.getByPlaceholder('Student or school name').fill('Maya');
+  await page.locator('.fl-people button').first().click();
+  check(/Maya Rodriguez/.test(await page.locator('.fl-student').innerText()) && await page.locator('.fl-student li').count() > 0, 'a parent finds a student on the live page and sees their rooms');
+  await axe('live page', 'main');
+
   // Public pages.
   await page.goto(SITE + '#/results'); await page.waitForTimeout(800);
   check(await page.locator('main').innerText().then(text => /Tournament results/.test(text)), 'public results open without an account');
