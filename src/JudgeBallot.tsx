@@ -350,6 +350,40 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
       </div>
 
       {absent(current) ? <div className="jb-absent"><Icon name="info"/><span><strong>{speaker.name} is marked as a no-show.</strong><small>They are left out of your ranking. Tap “No-show” again to undo.</small></span></div> : <div className="jb-grid">
+        <div className="jb-foot">
+          <section className="jb-card jb-rating-card jb-score-card" aria-label="Score">
+            <div className="field-label"><label htmlFor={`score-${current}`}>Score out of 50</label><small>Required</small></div>
+            <div className="jb-score-row">
+              <input id={`score-${current}`} className="jb-score-input" inputMode="numeric" value={fullyMarked(ballot) ? String(markTotal(ballot)) : ballot.score ?? ''} disabled={fullyMarked(ballot)} placeholder="—" maxLength={2}
+                aria-describedby={`score-help-${current}`} onChange={change => update({ score: change.target.value.replace(/\D/g, '').slice(0, 2) })}/>
+              <span className="jb-score-of">/ 50</span>
+              {showRating && rating > 0 && <span className="jb-score-band">{bandOf(rating)}</span>}
+            </div>
+            {showRating && <div className="jb-rating-scale" aria-hidden="true">{RATING_BANDS.map(band => <div key={band.label}><div>{band.values.map(value => <i key={value} className={rating === value ? 'on' : ''}>{value}</i>)}</div><small>{band.label}</small></div>)}</div>}
+            <p className="jb-rule" id={`score-help-${current}`}>{fullyMarked(ballot) ? `Totalled from your five section marks${marksRequired ? '' : '. Clear a section mark to type a score instead'}.` : ballot.score && !pointsOf(ballot) ? 'Enter a whole number from 1 to 50.' : pointsOf(ballot) && pointsOf(ballot) < RATING_MIN ? `The NSAA scale starts at ${RATING_MIN}, so this is recorded as ${RATING_MIN}.` : 'Most scores fall between 35 and 50.'}</p>
+          </section>
+
+          <section className="jb-card jb-time-card">
+            <div className={`jb-time ${time.kind}`}>
+              <span className="jb-time-label">Time</span>
+              <input inputMode="numeric" maxLength={2} value={ballot.minutes} onChange={change => update({ minutes: change.target.value.replace(/\D/g, '') })} placeholder="0" aria-label="Minutes"/>
+              <b>:</b>
+              <input inputMode="numeric" maxLength={2} value={ballot.seconds} onChange={change => update({ seconds: change.target.value.replace(/\D/g, '').replace(/^([6-9])(\d)$/, '5$2') })} placeholder="00" aria-label="Seconds"/>
+              <Badge tone={time.kind === 'penalty' ? 'danger' : time.kind === 'grace' ? 'warning' : time.kind === 'ok' ? 'success' : 'neutral'} icon={time.kind === 'ok' ? 'check' : time.kind === 'missing' ? undefined : 'clock'}>{time.text}</Badge>
+            </div>
+            <p className="jb-rule">{limitText(event, classA)}. {event.time.note ?? (event.time.min ? '' : 'No minimum.')}{event.time.classAMax ? ` ${clock(event.time.max)} for Classes B–D, ${clock(event.time.classAMax)} for Class A.` : ''}</p>
+            <label className="jb-lowered"><input type="checkbox" checked={time.penalty} readOnly disabled/><span>This entry is <strong>lowered one rank</strong> for {event.time.min ? 'undertime or overtime' : 'overtime'} exceeding 30 seconds</span></label>
+          </section>
+
+          <details className="jb-card jb-dq" open={ballot.dq.length > 0}>
+            <summary><span>Disqualification</span>{ballot.dq.length > 0 ? <Badge tone="danger" icon="warning">{ballot.dq.length} reported</Badge> : <small>None reported</small>}</summary>
+            {event.disqualifications.length === 0 ? <p>The NSAA ballot lists no specific disqualification grounds for {event.name}. Report a concern to the tab room from Help.</p> : <>
+              <p>This entry is disqualified for:</p>
+              {event.disqualifications.map(reason => <label key={reason}><input type="checkbox" checked={ballot.dq.includes(reason)} onChange={() => update({ dq: ballot.dq.includes(reason) ? ballot.dq.filter(item => item !== reason) : [...ballot.dq, reason] })}/><span>{reason}</span></label>)}
+              <p>The tab room confirms every disqualification before results change.</p>
+            </>}
+          </details>
+        </div>
         <section className="criteria-card jb-criteria">
           <div className="card-label"><span>Criteria for evaluation</span><small>{marking ? `${ballot.marks.filter(Boolean).length} of ${event.criteria.length} sections marked${marksRequired ? ' · required' : ' · optional'}` : 'What to listen for'}</small></div>
           {!marksRequired && <label className="jb-mark-toggle"><input type="checkbox" checked={marking} onChange={change => setMarking(change.target.checked)}/><span><strong>Mark each section 1–10</strong><small>Optional. When all five are marked, they add up to the score.</small></span></label>}
@@ -389,40 +423,6 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
           </section>
         </div>
 
-        <div className="jb-foot">
-          <section className="jb-card jb-rating-card jb-score-card" aria-label="Score">
-            <div className="field-label"><label htmlFor={`score-${current}`}>Score out of 50</label><small>Required</small></div>
-            <div className="jb-score-row">
-              <input id={`score-${current}`} className="jb-score-input" inputMode="numeric" value={fullyMarked(ballot) ? String(markTotal(ballot)) : ballot.score ?? ''} disabled={fullyMarked(ballot)} placeholder="—" maxLength={2}
-                aria-describedby={`score-help-${current}`} onChange={change => update({ score: change.target.value.replace(/\D/g, '').slice(0, 2) })}/>
-              <span className="jb-score-of">/ 50</span>
-              {showRating && rating > 0 && <span className="jb-score-band">{bandOf(rating)}</span>}
-            </div>
-            {showRating && <div className="jb-rating-scale" aria-hidden="true">{RATING_BANDS.map(band => <div key={band.label}><div>{band.values.map(value => <i key={value} className={rating === value ? 'on' : ''}>{value}</i>)}</div><small>{band.label}</small></div>)}</div>}
-            <p className="jb-rule" id={`score-help-${current}`}>{fullyMarked(ballot) ? `Totalled from your five section marks${marksRequired ? '' : '. Clear a section mark to type a score instead'}.` : ballot.score && !pointsOf(ballot) ? 'Enter a whole number from 1 to 50.' : pointsOf(ballot) && pointsOf(ballot) < RATING_MIN ? `The NSAA scale starts at ${RATING_MIN}, so this is recorded as ${RATING_MIN}.` : 'Most scores fall between 35 and 50.'}</p>
-          </section>
-
-          <section className="jb-card jb-time-card">
-            <div className={`jb-time ${time.kind}`}>
-              <span className="jb-time-label">Time</span>
-              <input inputMode="numeric" maxLength={2} value={ballot.minutes} onChange={change => update({ minutes: change.target.value.replace(/\D/g, '') })} placeholder="0" aria-label="Minutes"/>
-              <b>:</b>
-              <input inputMode="numeric" maxLength={2} value={ballot.seconds} onChange={change => update({ seconds: change.target.value.replace(/\D/g, '').replace(/^([6-9])(\d)$/, '5$2') })} placeholder="00" aria-label="Seconds"/>
-              <Badge tone={time.kind === 'penalty' ? 'danger' : time.kind === 'grace' ? 'warning' : time.kind === 'ok' ? 'success' : 'neutral'} icon={time.kind === 'ok' ? 'check' : time.kind === 'missing' ? undefined : 'clock'}>{time.text}</Badge>
-            </div>
-            <p className="jb-rule">{limitText(event, classA)}. {event.time.note ?? (event.time.min ? '' : 'No minimum.')}{event.time.classAMax ? ` ${clock(event.time.max)} for Classes B–D, ${clock(event.time.classAMax)} for Class A.` : ''}</p>
-            <label className="jb-lowered"><input type="checkbox" checked={time.penalty} readOnly disabled/><span>This entry is <strong>lowered one rank</strong> for {event.time.min ? 'undertime or overtime' : 'overtime'} exceeding 30 seconds</span></label>
-          </section>
-
-          <details className="jb-card jb-dq" open={ballot.dq.length > 0}>
-            <summary><span>Disqualification</span>{ballot.dq.length > 0 ? <Badge tone="danger" icon="warning">{ballot.dq.length} reported</Badge> : <small>None reported</small>}</summary>
-            {event.disqualifications.length === 0 ? <p>The NSAA ballot lists no specific disqualification grounds for {event.name}. Report a concern to the tab room from Help.</p> : <>
-              <p>This entry is disqualified for:</p>
-              {event.disqualifications.map(reason => <label key={reason}><input type="checkbox" checked={ballot.dq.includes(reason)} onChange={() => update({ dq: ballot.dq.includes(reason) ? ballot.dq.filter(item => item !== reason) : [...ballot.dq, reason] })}/><span>{reason}</span></label>)}
-              <p>The tab room confirms every disqualification before results change.</p>
-            </>}
-          </details>
-        </div>
       </div>}
 
       <div className="jb-nav">

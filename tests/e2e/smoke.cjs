@@ -124,6 +124,8 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   const top = await phone.evaluate(() => document.querySelector('.jb').getBoundingClientRect().top);
   check(top >= 0 && top < 300, `phone: an opened ballot is in view (top at ${Math.round(top)}px)`);
   check(await phone.locator('.jb-focus-options button').count() === 5, 'phone: the ballot offers a one-tap “work on” pick');
+  const navBox = await phone.evaluate(() => { const r = document.querySelector('.jb-nav').getBoundingClientRect(); return [Math.round(r.bottom), innerHeight]; });
+  check(navBox[0] <= navBox[1] + 1, `phone: the ballot's Next / Submit bar stays on screen (bottom ${navBox[0]}px of ${navBox[1]}px)`);
   await sideways('ballot');
   await phone.goto(SITE + '#/results'); await phone.waitForTimeout(600); await sideways('public results');
 

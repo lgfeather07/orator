@@ -90,3 +90,11 @@
   .metric:nth-child(n + 3) { border-top: 1px solid var(--border); }
   .metric strong, .metric:first-child strong { font-size: 24px; }
 }
+
+/* Ballot: nothing above the ballot clips it, so the Previous / Next / Submit bar stays pinned to the bottom of
+   the screen while a judge scrolls. Score and time sit at the top, before the optional guidance. */
+.embedded-ballot { overflow: visible; }
+.embedded-ballot-head { border-radius: 14px 14px 0 0; }
+.embedded-ballot .phone-frame { overflow: visible; max-height: none; }
+.jb-score-card, .jb-rating-card { background: var(--surface); }
+.jb-foot { margin-bottom: 14px; }
