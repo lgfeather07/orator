@@ -32,3 +32,15 @@
   .hero-stat { min-width: 0; padding-top: 14px; }
   .hero-stat strong { font-size: 40px; }
 }
+
+/* Header actions: quiet text buttons, so the page title leads. Reporting a problem turns red on hover only. */
+.desktop-header .header-tool { background: transparent; border-color: transparent; box-shadow: none; color: var(--muted); }
+.desktop-header .header-tool:hover { color: var(--ink); background: var(--surface-2); border-color: transparent; transform: none; }
+.desktop-header .header-tool.report-tool { color: var(--muted); border-color: transparent; }
+.desktop-header .header-tool.report-tool:hover { color: var(--red); background: var(--red-soft); }
+
+/* Flat surfaces: no gradient washes behind panels and the page. */
+.app { background: var(--canvas); }
+.panel-head { background: transparent; }
+.preview-brand small { font-family: var(--font-body); font-size: 11.5px; letter-spacing: 0; }
+.metric:first-child { background: transparent; }

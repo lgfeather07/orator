@@ -40,7 +40,7 @@ export function DirectorGuidePrint() {
       <section className="pg-block" aria-labelledby="dg-help">
         <h4 id="dg-help">Getting help</h4>
         <ul className="pg-list">
-          <li>Anyone signed in can press <b>Report issue</b> at the top of their Orator page: no judge in the room, injury or medical concern, wrong room or schedule, ballot or scoring problem, or something else. Reports arrive on your <b>Issues</b> tab with the room and who sent them, urgent ones first. Press Mark resolved when it is handled.</li>
+          <li>Anyone signed in can press <b>Report a problem</b> at the top of their Orator page: no judge in the room, injury or medical concern, wrong room or schedule, ballot or scoring problem, or something else. Reports arrive on your <b>Issues</b> tab with the room and who sent them, urgent ones first. Press Mark resolved when it is handled.</li>
           <li>In an emergency, call 911 first.</li>
           <li>If Orator itself misbehaves, note the time, the page and what was pressed, carry on with paper, and pass the notes on after the tournament.</li>
         </ul>
@@ -124,7 +124,7 @@ export function JudgeQuickStartPrint() {
       </section>
       <section className="pg-block" aria-labelledby="jq-help">
         <h4 id="jq-help">Something wrong?</h4>
-        <p>No speakers, wrong room, or a ballot that won’t save: tell the tab room, or press <b>Report issue</b> at the top of the full judge page. In an emergency, call 911 first.</p>
+        <p>No speakers, wrong room, or a ballot that won’t save: tell the tab room, or press <b>Report a problem</b> at the top of the full judge page. In an emergency, call 911 first.</p>
       </section>
     </div>
   </div>;
