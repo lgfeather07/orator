@@ -152,7 +152,7 @@ export function CoachEntryForm({ school }: { school: string }) {
         <div className="ef-screen"><EntryFormPage tournament={tournament} data={data}/></div>
         {/* The copy that prints sits at the top of the page, so the form starts on page one with no blank pages after it. */}
         {createPortal(<div className="print-doc print-only ef-print-root" aria-hidden="true"><EntryFormPage tournament={tournament} data={data}/></div>, document.body)}</div>
-      : <p className="entry-form-note"><Icon name="info" size={14}/> {plural(data.counts.entries, 'entry', 'entries')}{data.counts.waitlisted ? ` and ${data.counts.waitlisted} waitlisted` : ''} · {data.final ? 'invoice' : 'fee estimate'} {money(data.invoice.total)}</p>}
+      : <p className="entry-form-note"><Icon name="info" size={14}/> {plural(data.counts.entries, 'entry', 'entries')}{data.counts.waitlisted ? ` and ${data.counts.waitlisted} waitlisted` : ''}. {data.final ? 'Invoice' : 'Fee estimate'}: {money(data.invoice.total)}</p>}
   </section>;
 }
 

@@ -126,7 +126,7 @@ export function AccessSectionFlag({ section }: { section: Section }) {
   const needs = sectionNeedsAccess(section, entries);
   return <div className="access-flag-slot" aria-live="polite">{needs && (misplaced(section, entries, tournament)
     ? <p className="section-flag access-flag"><Icon name="warning" size={14}/> Needs an accessible room. {section.room} isn’t marked accessible; pick one marked “(accessible)”.</p>
-    : <p className="access-flag-ok"><Icon name="check" size={14}/> Accessible room requested · {section.room} is accessible</p>)}</div>;
+    : <p className="access-flag-ok"><Icon name="check" size={14}/> Accessible room requested. {section.room} is accessible.</p>)}</div>;
 }
 
 /** The room picker's label for a room: "(accessible)" after accessible rooms. */

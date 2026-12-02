@@ -129,3 +129,9 @@
 :root { --font-code: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace; --font-mono: var(--font-body); }
 body { font-variant-numeric: tabular-nums; }
 .team-join input, .team-start-grid form:last-child input, .team-code strong, .pb-hint kbd, .sb-error-list code, .gs-link input, .cj-link-url input, .pay-field input[readonly] { font-family: var(--font-code); }
+
+/* Empty notes: one quiet voice everywhere a list has nothing in it yet. */
+.al-empty, .entry-empty, .cj-empty, .ts-empty, .tc-empty, .sb-empty, .judge-roll li.empty, .tournament-menu-empty,
+.access-empty, .checkin-empty, .goal-empty, .issue-empty, .pref-empty, .rooms-empty, .team-ballots-empty, .pr-none {
+  color: var(--muted); font-size: 13.5px; line-height: 1.5;
+}
