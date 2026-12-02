@@ -148,10 +148,14 @@ export function CalendarView({ route, go, onExit, dark, setDark }: { route: Cale
   const selected = route.id ? rows?.find(item => item.id === route.id) ?? null : null;
   useEffect(() => { document.title = selected ? `${selected.name} · Orator calendar` : 'Tournament calendar · Orator'; return () => { document.title = 'Orator'; }; }, [selected]);
   return <div className="legal-page calendar-page">
-    <header className="calendar-head">
-      <a href="#" className="legal-back" onClick={event => { event.preventDefault(); if (route.id) go({ id: null }); else onExit('home'); }}><Icon name="arrow" size={15}/> {route.id ? 'All tournaments' : 'Back to Orator'}</a>
-      <Logo/>
-      <button type="button" className="calendar-theme" aria-label={dark ? 'Use light mode' : 'Use dark mode'} aria-pressed={dark} onClick={() => setDark(!dark)}><Icon name={dark ? 'sun' : 'moon'} size={16}/></button>
+    <header className="pr-top calendar-top">
+      <a href="#/calendar" className="pr-brand" aria-label="Orator tournament calendar" onClick={event => { event.preventDefault(); go({ id: null }); }}><Logo/><span aria-hidden="true">Calendar</span></a>
+      <nav className="pr-top-links" aria-label="Calendar">
+        {route.id && <a href="#/calendar" onClick={event => { event.preventDefault(); go({ id: null }); }}>All tournaments</a>}
+        <a href="#/results">Results</a>
+        <a href="#" onClick={event => { event.preventDefault(); onExit('home'); }}>Open Orator</a>
+        <button type="button" className="theme-button pr-theme" aria-label={dark ? 'Use light mode' : 'Use dark mode'} aria-pressed={dark} onClick={() => setDark(!dark)}><Icon name={dark ? 'sun' : 'moon'}/></button>
+      </nav>
     </header>
     <main id="main" className="calendar-main">
       {demo && <p className="calendar-notice" role="note"><Icon name="info" size={15}/><span><strong>Demo calendar.</strong> These tournaments and schools are fictional. With accounts connected, directors list real tournaments here.</span></p>}
