@@ -5,7 +5,7 @@ import { Avatar, Badge, Button, Icon, Progress } from './ui';
 import { roundSpeakers, tournamentJudges, useStore } from './store';
 import { ballotEvents } from './ballots';
 import { FeeSettings, PaymentsPanel } from './Payments';
-import { RoomsEditor } from './Rooms';
+import { RoomsEditor, roomsNeeded } from './Rooms';
 import { RoundTimes } from './RoundTimes';
 import { StateQualifying } from './StateQualifying';
 import { GettingStarted } from './GettingStarted';
@@ -36,8 +36,8 @@ function useScheduleChecks() {
 
 /** Five-step tournament setup: details, coach entries, judges, the schedule, then publish and run. */
 /** One group of less-used settings: closed until opened, with its current value on the closed row. */
-function MoreSettings({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
-  return <details className="setup-more"><summary><span><strong>{title}</strong><small>{summary}</small></span><Icon name="chevron" size={16}/></summary><div className="setup-more-body">{children}</div></details>;
+function MoreSettings({ title, summary, children, open }: { title: string; summary: string; children: ReactNode; open?: boolean }) {
+  return <details className="setup-more" open={open || undefined}><summary><span><strong>{title}</strong><small>{summary}</small></span><Icon name="chevron" size={16}/></summary><div className="setup-more-body">{children}</div></details>;
 }
 
 export function DirectorSetup({ judges }: { judges: ReactNode }) {
@@ -139,7 +139,7 @@ export function DirectorSetup({ judges }: { judges: ReactNode }) {
       <div className="panel-head"><div><h2>Schedule</h2><p>{built ? `${sections.length} rooms across ${tournament.rounds} rounds` : 'Sort every entry into rooms, rounds, and judges.'}</p></div>
         <span className="panel-head-actions"><label className="inline-select"><span>Most speakers per room</span><select value={tournament.sectionSize} disabled={!editable} onChange={event => updateTournament({ sectionSize: Number(event.target.value) })}>{[5, 6, 7, 8].map(size => <option key={size} value={size}>{size}</option>)}</select></label>
         <Button icon={built ? 'sparkle' : 'plus'} variant={built ? 'secondary' : 'primary'} disabled={entries.length === 0} onClick={() => { store.generateSchedule(); setRound(1); }}>{built ? 'Rebuild' : 'Build schedule'}</Button></span></div>
-      <RoomsEditor editable/>
+      <MoreSettings title="Rooms" open={(tournament.rooms ?? []).length < roomsNeeded(tournament, entries)} summary={`${(tournament.rooms ?? []).length} rooms, ${(tournament.accessibleRooms ?? []).length} accessible${(tournament.rooms ?? []).length < roomsNeeded(tournament, entries) ? `. ${roomsNeeded(tournament, entries) - (tournament.rooms ?? []).length} more needed for the busiest round` : ''}`}><RoomsEditor editable/></MoreSettings>
       {!built ? <div className="schedule-empty"><span className="upload-illustration"><Icon name="clock" size={30}/></span><h3>No schedule yet</h3><p>Orator splits each event into rooms of up to {tournament.sectionSize}, spreads teammates across rooms, mixes the rooms each round, and assigns judges with no school conflicts.</p><Button icon="plus" onClick={() => store.generateSchedule()}>Build schedule</Button></div> : <>
         <div className="schedule-tools"><div className="segmented">{Array.from({ length: tournament.rounds }, (_, index) => index + 1).map(number => <button key={number} className={round === number ? 'active' : ''} onClick={() => setRound(number)}>Round {number} · {timeFor(tournament, number)}</button>)}</div>
           <Badge tone={problems.length ? 'warning' : 'success'} icon={problems.length ? 'warning' : 'check'}>{problems.length ? `${problems.length} room${problems.length > 1 ? 's need' : ' needs'} attention` : 'Every room has a judge'}</Badge></div>

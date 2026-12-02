@@ -118,3 +118,8 @@
 .setup-more-body > .listing-settings + .listing-settings > .field-label:first-child { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .setup-more > summary svg { transition: none; } }
 .setup-step .setup-more-list { padding: 0 12px 6px; }
+.setup-more-body > .rooms-editor { margin-top: 8px; padding: 0; border: 0; background: transparent; }
+.setup-more-body > .rooms-editor .rooms-head h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.setup-step > .setup-more { margin: 0 18px 14px; }
+/* Room picker on each section card: the room's name as written, in the body face. */
+.room-pick select { font-family: var(--font-body); font-size: 13px; font-weight: 700; text-transform: none; letter-spacing: 0; }
