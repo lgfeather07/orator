@@ -1,0 +1,34 @@
+/*
+ * Polish pass (loaded last). Labels read as plain sentence-case text in the body face rather than tracked
+ * uppercase monospace, and numbers use the body face's tabular figures, so the interface reads like a
+ * tool made for speech coaches rather than a terminal.
+ */
+.eyebrow, .sidebar-section-label, .workspace-context, .card-label small, .role-switcher > span, .metric small, .hero-stat span,
+.jb-rank-labels, .jb-strip small, .jb-rating-scale small, .stepper button small, .preview-menu > span,
+.al-group legend, .al-example small, .cut-preview .cut-options legend, .cut-table thead th, .entry-row-head, .people-heading,
+.results-head, .payments-labels, .goal-subhead, .jb-title span, .tournament-menu-head, .pr-season-title, .pr-metric small,
+.sb-counts dt, .ts-table thead th, .tc-tile > small, .tc-table thead th, .past-filters dt, .pb-field, .pb-marks legend,
+.pb-history h3, .calendar-date small, .legal-table th, .pr-brand > span {
+  font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-weight: 600;
+}
+.eyebrow { font-size: 13px; }
+.metric small, .hero-stat span, .card-label small, .pr-metric small, .tc-tile > small, .past-filters dt, .sb-counts dt { font-size: 12.5px; }
+.sidebar-section-label, .people-heading, .tournament-menu-head, .goal-subhead, .preview-menu > span { font-size: 12.5px; }
+.entry-row-head, .results-head, .payments-labels, .cut-table thead th, .ts-table thead th, .tc-table thead th { font-size: 12.5px; }
+.workspace-context { font-size: 13px; color: var(--muted); }
+
+/* Counts, scores and times: the body face with tabular figures. */
+.metric strong, .hero-stat strong, .jb-rating-value strong, .jb-rank-number, .jb-rank-row > span:nth-child(4), .jb-rank-row > span:nth-child(5),
+.score-summary strong, .score-list b, .team-ballot-detail dd, .checkin-room strong, .jb-strip strong, .jb-final small, .timeline-row small,
+.ring, .progress-ring, .speaker-order, .event-code, .tiny-logo {
+  font-family: var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+}
+.metric strong, .hero-stat strong { font-weight: 700; }
+
+/* Phones: the hero is compact, so a judge sees the room, time and ballot button on the first screen. */
+@media (max-width: 640px) {
+  .role-hero { min-height: 0; padding: 22px 20px; }
+  .role-hero h2 { font-size: 34px; margin: 10px 0 6px; }
+  .hero-stat { min-width: 0; padding-top: 14px; }
+  .hero-stat strong { font-size: 40px; }
+}

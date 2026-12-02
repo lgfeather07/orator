@@ -59,7 +59,6 @@ body { font-family: var(--font-body); font-feature-settings: 'ss01', 'cv11'; -we
   color: var(--ink); border-right: 0;
   background:
     radial-gradient(420px 260px at 0% 0%, rgba(255, 138, 102, .13), transparent 70%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .028) 0 1px, transparent 1px 30px),
     linear-gradient(180deg, #261b4d, var(--night));
 }
 .sidebar .logo strong { color: #fff; }
@@ -96,7 +95,6 @@ body { font-family: var(--font-body); font-feature-settings: 'ss01', 'cv11'; -we
   color: #fff; border: 1px solid rgba(255, 255, 255, .08); border-radius: 18px; box-shadow: var(--shadow);
   background:
     radial-gradient(560px 320px at 88% -10%, rgba(255, 138, 102, .30), transparent 62%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 32px),
     linear-gradient(120deg, var(--night) 10%, var(--night-mid) 68%, #5a3dd4);
 }
 .role-hero { min-height: 232px; padding: 34px 38px; }
@@ -183,15 +181,14 @@ textarea { font-size: 14px; line-height: 1.55; }
 .auth-pitch { padding: 40px 38px; display: flex; flex-direction: column; color: #fff; border-radius: 20px 0 0 20px; border: 1px solid rgba(255, 255, 255, .08);
   background:
     radial-gradient(520px 320px at 100% 0%, rgba(255, 138, 102, .32), transparent 62%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 32px),
     linear-gradient(150deg, var(--night), var(--night-mid) 75%, #5a3dd4); }
 .auth-pitch .eyebrow { color: var(--accent); }
 .auth-pitch h2 { margin: 16px 0 14px; font-size: 54px; line-height: 1; }
 .auth-pitch h2 em { color: var(--accent); }
 .auth-pitch > p { max-width: 38ch; color: rgba(255, 255, 255, .76); font-size: 15px; line-height: 1.6; }
 .auth-pitch ul { list-style: none; margin: auto 0 0; padding: 26px 0 0; display: grid; gap: 0; }
-.auth-pitch li { padding: 13px 0; display: grid; grid-template-columns: 54px 1fr; gap: 12px; align-items: baseline; border-top: 1px solid rgba(255, 255, 255, .14); font-size: 14px; color: rgba(255, 255, 255, .86); }
-.auth-pitch li b { font-family: var(--font-mono); font-weight: 500; font-size: 12px; color: var(--accent); letter-spacing: .04em; }
+.auth-pitch li { padding: 13px 0; display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: baseline; border-top: 1px solid rgba(255, 255, 255, .14); font-size: 14px; color: rgba(255, 255, 255, .86); }
+.auth-pitch li svg { color: var(--accent); align-self: center; }
 .auth-form { display: flex; flex-direction: column; }
 .auth-card { flex: 1; padding: 34px 32px; border-radius: 0 20px 20px 0; border-left: 0; box-shadow: var(--shadow); }
 .auth-card h1 { font-size: 36px; }

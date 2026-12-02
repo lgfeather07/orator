@@ -177,7 +177,7 @@ export function DirectorSetup({ judges }: { judges: ReactNode }) {
       </div>
 
       <div className="visibility">
-        <div className="visibility-head"><span className="eyebrow">WHO SEES WHAT, AND WHEN</span><h3>Students see results only when their coach releases them</h3><p>Rankings and judge comments are hidden from students for the whole tournament. Once you end the tournament, each coach decides when to release their own team’s results. Coaches and the tab room see ballots as they are submitted.</p></div>
+        <div className="visibility-head"><span className="eyebrow">Who sees what, and when</span><h3>Students see results only when their coach releases them</h3><p>Rankings and judge comments are hidden from students for the whole tournament. Once you end the tournament, each coach decides when to release their own team’s results. Coaches and the tab room see ballots as they are submitted.</p></div>
         {!store.live && <div className="visibility-note"><Icon name="info"/><span>Try it: end the tournament here, open the <strong>Coach</strong> workspace and release results under Ballot review, then look at the <strong>Student</strong> workspace.</span></div>}
       </div>
 

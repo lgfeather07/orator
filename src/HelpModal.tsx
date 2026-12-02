@@ -40,7 +40,7 @@ export function HelpModal({ kind, persona, reporter, onClose }: { kind: HelpKind
   const dialog = useDialog<HTMLDivElement>(onClose);
   return <div className="modal-backdrop" onClick={onClose}>
     <div ref={dialog} tabIndex={-1} className="modal" role="dialog" aria-modal="true" aria-label={view === 'guide' ? 'Quick-start guide' : 'Report an issue'} onClick={event => event.stopPropagation()}>
-      <header><div><span className="eyebrow">HELP · {persona.toUpperCase()}</span><h2>{view === 'guide' ? 'Quick-start guide' : 'Report an issue'}</h2></div><button className="icon-button" aria-label="Close help" onClick={onClose}><Icon name="close"/></button></header>
+      <header><div><span className="eyebrow">Help for the {persona} workspace</span><h2>{view === 'guide' ? 'Quick-start guide' : 'Report an issue'}</h2></div><button className="icon-button" aria-label="Close help" onClick={onClose}><Icon name="close"/></button></header>
       <div className="segmented"><button className={view === 'guide' ? 'active' : ''} onClick={() => setView('guide')}>Quick-start guide</button><button className={view === 'support' ? 'active' : ''} onClick={() => setView('support')}>Report an issue</button></div>
       {view === 'guide' ? <ol className="guide-steps">{guides[persona].map(([title, text], index) => <li key={title}><span>{index + 1}</span><div><strong>{title}</strong><p>{text}</p></div></li>)}</ol>
       : <ReportIssueForm reporter={reporter} role={persona} onClose={onClose}/>}

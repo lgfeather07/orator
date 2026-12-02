@@ -162,9 +162,9 @@ export function AuthPage({ onDemo, initialMode = 'signin', initialKind, notice }
         <h2>Compete today. <em>Improve all season.</em></h2>
         <p>Orator runs the tournament day for students, judges, coaches, and directors, built around the NSAA ballot.</p>
         <ul>
-          <li><b>01</b><span>E-ballots with criteria, timing, and ranking built in</span></li>
-          <li><b>02</b><span>Check-in for judges and speakers, live for the tab room</span></li>
-          <li><b>03</b><span>Feedback and growth that follow each student all season</span></li>
+          <li><Icon name="check" size={15}/><span>E-ballots with criteria, timing, and ranking built in</span></li>
+          <li><Icon name="check" size={15}/><span>Check-in for judges and speakers, live for the tab room</span></li>
+          <li><Icon name="check" size={15}/><span>Feedback and growth that follow each student all season</span></li>
         </ul>
       </aside>
       <section className="auth-card">

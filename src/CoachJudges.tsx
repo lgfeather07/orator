@@ -265,7 +265,7 @@ function GuestRooms({ judgeId, seat }: { judgeId: string; seat: { name: string; 
   };
   const published = tournament.status !== 'registration' && sections.length > 0;
   if (open) return <div className="guest-ballot" ref={top} tabIndex={-1}>
-    <section className="embedded-ballot"><div className="embedded-ballot-head"><div><span className="eyebrow">{seat.name.toUpperCase()}</span><h2>{open.final ? 'Final round' : `Round ${open.key.round}`} · {open.key.room}</h2><p>{eventName(open.eventId)} · your ballot saves as you go</p></div><Button variant="secondary" icon="arrow" onClick={() => { setOpen(null); refresh(); }}>Back to your rooms</Button></div>
+    <section className="embedded-ballot"><div className="embedded-ballot-head"><div><span className="eyebrow">{seat.name}</span><h2>{open.final ? 'Final round' : `Round ${open.key.round}`} · {open.key.room}</h2><p>{eventName(open.eventId)} · your ballot saves as you go</p></div><Button variant="secondary" icon="arrow" onClick={() => { setOpen(null); refresh(); }}>Back to your rooms</Button></div>
       <div className="mobile-stage"><div className="phone-frame"><JudgeBallot key={open.sectionId} room={open} onSubmitted={live ? undefined : rows => recordRoomResults(open.sectionId, rows)}/></div></div></section>
   </div>;
   return <section className="panel guest-rooms" aria-labelledby="guest-rooms-title">

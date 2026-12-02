@@ -52,7 +52,7 @@ function PaymentSimulator({ school, amount: amountDue, invoice: currentInvoice, 
   // Rendered at the top of the app so the panel it was opened from can't clip it.
   return createPortal(<div className="modal-backdrop" onClick={stage === 'processing' ? undefined : onClose}>
     <div ref={dialog} tabIndex={-1} className="modal pay-modal" role="dialog" aria-modal="true" aria-label="Payment simulator" onClick={event => event.stopPropagation()}>
-      <header><div><span className="eyebrow">PAYMENT SIMULATOR</span><h2>{stage === 'paid' ? 'Payment received' : `Pay ${money(amount)}`}</h2></div>{stage !== 'processing' && <button className="icon-button" aria-label="Close" onClick={onClose}><Icon name="close"/></button>}</header>
+      <header><div><span className="eyebrow">Payment simulator</span><h2>{stage === 'paid' ? 'Payment received' : `Pay ${money(amount)}`}</h2></div>{stage !== 'processing' && <button className="icon-button" aria-label="Close" onClick={onClose}><Icon name="close"/></button>}</header>
       <p className="pay-warning"><Icon name="info" size={15}/><span><strong>This is a simulation.</strong> No money moves and no real card can be entered. It shows what paying for a tournament would look like.</span></p>
       {stage === 'paid' ? <div className="modal-sent"><span className="success-icon"><Icon name="check" size={24}/></span><h3>{money(amount)} paid for {school}</h3><p>Reference {reference}. Recorded in this simulation; no money was taken.</p>
         <div className="modal-actions center"><Button variant="secondary" icon="download" onClick={() => downloadText(`orator-receipt-${reference}.txt`, receiptText(tournament.name, school, invoice, amount, reference))}>Download receipt</Button><Button onClick={onClose}>Done</Button></div></div>

@@ -151,7 +151,7 @@ export function RoundAlertsCard({ onOpenAlerts }: { onOpenAlerts?: () => void })
   const { live } = useStore();
   const [note, setNote] = useState('');
   return <div className="visibility al-card">
-    <div className="visibility-head"><span className="eyebrow">TEXT AND EMAIL ALERTS</span><h3>Send each round’s rooms before it starts</h3><p>Students who opted in get their room, time, and speaking order; judges get their room and a ballot link. Publishing the schedule, swapping a judge, and opening or closing entries send alerts on their own. Everyone also sees updates in Orator.</p></div>
+    <div className="visibility-head"><span className="eyebrow">Text and email alerts</span><h3>Send each round’s rooms before it starts</h3><p>Students who opted in get their room, time, and speaking order; judges get their room and a ballot link. Publishing the schedule, swapping a judge, and opening or closing entries send alerts on their own. Everyone also sees updates in Orator.</p></div>
     <RoundButtons compact onSent={(round, result) => setNote(result ? `${result.queued ? `Queued ${plural(result.queued, 'alert')}` : 'Nothing new to send'}${result.alreadyQueued ? ` (${result.alreadyQueued} already sent earlier)` : ''}.` : `Demo: the Alerts tab shows what Round ${round} would send.`)}/>
     <p className="visibility-note" role="status">{note && <><Icon name="check" size={14}/> {note} </>}{onOpenAlerts ? <button className="al-link" onClick={onOpenAlerts}>{live ? 'See delivery on the Alerts tab' : 'Open the Alerts tab'}</button> : <span>{live ? 'Delivery and opt-ins are on the Alerts tab.' : 'The Alerts tab previews every message.'}</span>}</p>
   </div>;

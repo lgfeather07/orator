@@ -10,6 +10,7 @@ import '@fontsource-variable/jetbrains-mono'
 import './index.css'
 import './features.css'
 import './theme.css'
+import './polish.css'
 
 installPageErrorHandlers()
 

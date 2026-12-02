@@ -30,7 +30,7 @@ export function ReportIssueModal({ reporter, role, onClose }: { reporter: string
   const dialog = useDialog<HTMLDivElement>(onClose);
   return <div className="modal-backdrop" onClick={onClose}>
     <div ref={dialog} tabIndex={-1} className="modal" role="dialog" aria-modal="true" aria-label="Report a tournament issue" onClick={event => event.stopPropagation()}>
-      <header><div><span className="eyebrow">TOURNAMENT ISSUE</span><h2>Report an issue</h2></div><button className="icon-button" aria-label="Close" onClick={onClose}><Icon name="close"/></button></header>
+      <header><div><span className="eyebrow">Tournament issue</span><h2>Report an issue</h2></div><button className="icon-button" aria-label="Close" onClick={onClose}><Icon name="close"/></button></header>
       <ReportIssueForm reporter={reporter} role={role} onClose={onClose}/>
     </div>
   </div>;

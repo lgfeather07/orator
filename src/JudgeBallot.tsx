@@ -344,7 +344,7 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
       })}</div>
 
       <div className="jb-speaker">
-        <div><span className="eyebrow">SPEAKER {speakerIndex + 1} OF {speakers.length}{room ? '' : ` · ${speaker.code}`}</span><h2>{speaker.name}</h2><p>{speaker.school}</p>
+        <div><span className="eyebrow">Speaker {speakerIndex + 1} of {speakers.length}{room ? '' : ` · ${speaker.code}`}</span><h2>{speaker.name}</h2><p>{speaker.school}</p>
           <label className="jb-title"><span>Title or thesis</span><input value={ballot.title ?? speaker.title ?? ''} onChange={change => update({ title: change.target.value })} placeholder={speaker.title ? '' : 'Write it down if the speaker didn’t announce one'} maxLength={200}/></label>{loadOf(speaker.name) && <p className="jb-load"><Badge tone="info" icon="users">{loadOf(speaker.name)}</Badge> In more than one room this round. They may arrive late or need to leave early.</p>}</div>
         <SpeakerCheckIn code={current} onChange={() => { dirty.current = true; }}/>
       </div>
