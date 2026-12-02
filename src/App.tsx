@@ -679,8 +679,9 @@ function LiveStudentPage() {
   </DesktopShell>;
 }
 
-function Metric({label,value,note,icon}:{label:string;value:string;note:string;icon:IconName}) {
-  return <div className="metric"><span className="metric-icon"><Icon name={icon}/></span><div><small>{label}</small><strong>{value}</strong><span>{note}</span></div></div>;
+/** One figure in a dashboard's row of numbers: label, value, then a short note. (`icon` is kept for callers but no longer drawn.) */
+function Metric({label,value,note}:{label:string;value:string;note:string;icon?:IconName}) {
+  return <div className="metric"><div><small>{label}</small><strong>{value}</strong><span>{note}</span></div></div>;
 }
 
 function ComponentsPage() {

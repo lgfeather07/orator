@@ -71,3 +71,22 @@
   .prototype-nav .preview-roles button { padding: 0 10px; }
   .prototype-nav .preview-roles button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/* Dashboard numbers: a plain row between two hairlines, no boxes or icon circles. */
+.metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 20px 0 22px; background: transparent; border: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; overflow: visible; }
+.metric, .metric:first-child { min-height: 0; padding: 16px 20px 16px 0; background: transparent; border: 0; border-radius: 0; align-items: flex-start; }
+.metric + .metric { padding-left: 20px; border-left: 1px solid var(--border); }
+.metric:hover { background: transparent; }
+.metric strong, .metric:first-child strong { display: block; margin: 4px 0 2px; font-size: 30px; font-weight: 700; color: var(--ink); line-height: 1.1; }
+.metric div span { display: block; font-size: 12.5px; color: var(--muted); }
+@media (max-width: 900px) {
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric:nth-child(3) { padding-left: 0; border-left: 0; }
+  .metric:nth-child(n + 3) { border-top: 1px solid var(--border); }
+}
+@media (max-width: 640px) {
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric, .metric:first-child { border-top: 0; }
+  .metric:nth-child(n + 3) { border-top: 1px solid var(--border); }
+  .metric strong, .metric:first-child strong { font-size: 24px; }
+}
