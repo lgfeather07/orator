@@ -37,6 +37,7 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   // Director: a no-finals district contest, scheduled and scored with sample results.
   await role('Director');
   await page.getByLabel('Final round').selectOption('prelims');
+  await page.locator('.setup-more summary', { hasText: 'District contest' }).click();
   await page.getByLabel('This is a district contest').check();
   await axe('director details', '.setup-main');
   await page.getByRole('tab', { name: 'Schedule' }).click();
@@ -89,6 +90,7 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
 
   // Parents and spectators: the live page, once the director turns it on and publishes the schedule.
   await role('Director'); await page.locator('.director-tabs button', { hasText: 'Setup' }).click(); await page.getByRole('tab', { name: 'Details' }).click();
+  await page.locator('.setup-more summary', { hasText: 'Public calendar and live page' }).click();
   await page.getByLabel('Let anyone follow the tournament live').check();
   await page.getByRole('tab', { name: 'Schedule' }).click(); const build = page.getByRole('button', { name: /Build schedule|Rebuild/ }).first(); if (await build.count()) await build.click();
   await page.getByRole('tab', { name: 'Review' }).click();

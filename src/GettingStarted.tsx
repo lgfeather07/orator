@@ -22,7 +22,7 @@ export function GettingStarted({ onStep }: { onStep: (step: number) => void }) {
     { title: 'Invite coaches', detail: 'Send coaches the link below. They create a free coach account, register their school, and you approve them on the People tab.', done: schools > 0 },
     { title: 'Coaches add students and judges', detail: 'Each coach can paste their roster straight from a spreadsheet or another site’s export, and list the judges they’re bringing. Judges get a private sign-in link, no account needed.', done: entries.length > 0, action: { label: 'Entries', run: () => onStep(1) } },
     { title: 'Close entries and build the schedule', detail: 'Orator places speakers and judges, keeps judges away from their own schools, and flags any problems.', done: sections.length > 0, action: { label: 'Schedule', run: () => onStep(3) } },
-    { title: 'Publish, run the day, end it', detail: 'Publishing sends everyone their rooms; turn on the live page under Details so parents can follow along. Judges score on their phones, finals are worked out for you, and ending the tournament sends each school its invoice.', done: tournament.status === 'running', action: { label: 'Review', run: () => onStep(4) } },
+    { title: 'Publish, run the day, end it', detail: 'Publishing sends everyone their rooms; turn on the live page under Details, More settings, so parents can follow along. Judges score on their phones, finals are worked out for you, and ending the tournament sends each school its invoice.', done: tournament.status === 'running', action: { label: 'Review', run: () => onStep(4) } },
   ];
   const left = steps.filter(step => !step.done).length;
   const copy = async () => {
@@ -37,7 +37,7 @@ export function GettingStarted({ onStep }: { onStep: (step: number) => void }) {
       <span className="gs-mark" aria-hidden="true">{step.done ? <Icon name="check" size={14}/> : index + 1}</span>
       <div><strong>{step.title}{step.done && <span className="sr-only"> (done)</span>}</strong><small>{step.detail}</small>
         {index === 1 && <div className="gs-link"><input id="invite-link" aria-label="Invite link for coaches" readOnly value={link} onFocus={event => event.target.select()}/><Button variant="secondary" icon="file" onClick={copy}>{copied === 'yes' ? 'Copied' : 'Copy link'}</Button></div>}
-        {index === 1 && tournament.listed === false && <small className="gs-warn"><Icon name="warning" size={13}/> Your tournament isn’t on the public calendar, so this link won’t open for coaches yet. List it under Public calendar on the Details step, or have coaches sign up and pick it under Join a tournament.</small>}
+        {index === 1 && tournament.listed === false && <small className="gs-warn"><Icon name="warning" size={13}/> Your tournament isn’t on the public calendar, so this link won’t open for coaches yet. List it under More settings, Public calendar, on the Details step, or have coaches sign up and pick it under Join a tournament.</small>}
         {index === 1 && copied === 'select' && <small role="status">Copying isn’t allowed here. Select the link above and copy it.</small>}
         {index === 1 && copied === 'yes' && <small role="status">Copied. Paste it into an email or text to your coaches.</small>}
       </div>

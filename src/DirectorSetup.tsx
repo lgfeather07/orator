@@ -12,7 +12,7 @@ import { GettingStarted } from './GettingStarted';
 import { EntryLimits, WaitlistPanel } from './Waitlist';
 import { ListingSettings } from './Calendar';
 import { RoundAlertsCard } from './Alerts';
-import { divisionOf, entryLoad, isFinal, judgeConflict, loadLabel, roomNeeded, roomsFor, sameSchool, type Section, timeFor } from './tournament';
+import { defaultFees, divisionOf, entryLoad, isFinal, judgeConflict, loadLabel, roomNeeded, roomsFor, sameSchool, type Section, timeFor } from './tournament';
 import { elimRoundLabel } from './semis';
 import { AccessRequestsPanel, AccessScheduleSummary, AccessSectionFlag, accessibleSuffix } from './Accessibility';
 
@@ -35,6 +35,11 @@ function useScheduleChecks() {
 }
 
 /** Five-step tournament setup: details, coach entries, judges, the schedule, then publish and run. */
+/** One group of less-used settings: closed until opened, with its current value on the closed row. */
+function MoreSettings({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
+  return <details className="setup-more"><summary><span><strong>{title}</strong><small>{summary}</small></span><Icon name="chevron" size={16}/></summary><div className="setup-more-body">{children}</div></details>;
+}
+
 export function DirectorSetup({ judges }: { judges: ReactNode }) {
   const store = useStore();
   const { tournament, updateTournament, entries, submittedSchools, judges: judgePool } = store;
@@ -83,18 +88,10 @@ export function DirectorSetup({ judges }: { judges: ReactNode }) {
         <label><span>Date</span><input value={tournament.date} onChange={event => updateTournament({ date: event.target.value })}/></label>
         <label><span>Host school</span><input value={tournament.host} onChange={event => updateTournament({ host: event.target.value })}/></label>
         <label><span>Most events per student</span><select value={tournament.maxEntries} disabled={!editable} onChange={event => updateTournament({ maxEntries: Number(event.target.value) })}>{[1, 2, 3, 4].map(count => <option key={count} value={count}>{count === 1 ? '1 event' : `${count} events`}</option>)}</select></label>
-        <label className="check-setting"><input type="checkbox" checked={tournament.showRating ?? false} onChange={event => updateTournament({ showRating: event.target.checked })}/><span><strong>Show judges a rating</strong><small>Off: judges give section marks and ranks only. Orator still totals the marks for tiebreaks.</small></span></label>
-        <label><span>Section marks (1–10) on e-ballots</span><select value={tournament.sectionMarks ?? 'optional'} onChange={event => updateTournament({ sectionMarks: event.target.value as 'optional' | 'required' })}><option value="optional">Optional: judges give a score out of 50</option><option value="required">Required: judges mark every section</option></select></label>
         <label><span>Final round{formatLocked && <small className="setting-locked"><Icon name="lock" size={12}/> Locked once the tournament starts</small>}</span><select value={tournament.format ?? 'finals'} disabled={formatLocked} onChange={event => updateTournament({ format: event.target.value as 'finals' | 'prelims' })}><option value="finals">Finals: top speakers advance to a final</option><option value="prelims">No finals: place from the preliminary rounds</option></select></label>
         {tournament.format === 'prelims' && <label><span>Places announced in each event</span><select value={tournament.placesAwarded ?? 6} onChange={event => updateTournament({ placesAwarded: Number(event.target.value) })}>{[3, 4, 5, 6, 8, 10].map(count => <option key={count} value={count}>Top {count}</option>)}</select></label>}
         <label><span>Preliminary rounds</span><select value={tournament.rounds} disabled={!editable} onChange={event => updateTournament({ rounds: Number(event.target.value) })}>{[2, 3, 4, 5].map(count => <option key={count} value={count}>{count} rounds</option>)}</select></label>
       </div>
-      <RoundTimes/>
-      <StateQualifying/>
-      <FeeSettings editable={editable}/>
-      <EntryLimits editable={editable}/>
-      <ListingSettings editable={editable}/>
-      <FollowSetting/>
       <div className="events-offered">
         <div className="field-label"><span>Events offered</span><small>{offered.length} of {ballotEvents.length} · official NSAA ballot built in for each</small></div>
         <div className="event-checks">{ballotEvents.map(event => <label key={event.id} className={offered.includes(event.id) ? 'on' : ''}>
@@ -102,6 +99,18 @@ export function DirectorSetup({ judges }: { judges: ReactNode }) {
           <span><strong>{event.name}</strong><small>{event.time.min ? `${clock(event.time.min)}–${clock(event.time.max)}` : `${clock(event.time.max)} max`}{event.time.classAMax ? ` · ${clock(event.time.classAMax)} Class A` : ''}</small></span>
         </label>)}</div>
         {!editable && <p className="setup-locked"><Icon name="lock" size={14}/> Rounds and events are locked once registration closes. Reopen registration on the Review step to change them.</p>}
+      </div>
+      <div className="setup-more-list">
+        <h3>More settings</h3>
+        <MoreSettings title="Round times" summary={`Round 1 starts at ${timeFor(tournament, 1)}`}><RoundTimes/></MoreSettings>
+        <MoreSettings title="Ballot options" summary={`${tournament.showRating ? 'Judges see a rating' : 'No rating shown to judges'}. Section marks ${tournament.sectionMarks === 'required' ? 'required' : 'optional'}.`}><div className="details-grid">
+        <label className="check-setting"><input type="checkbox" checked={tournament.showRating ?? false} onChange={event => updateTournament({ showRating: event.target.checked })}/><span><strong>Show judges a rating</strong><small>Off: judges give section marks and ranks only. Orator still totals the marks for tiebreaks.</small></span></label>
+        <label><span>Section marks (1–10) on e-ballots</span><select value={tournament.sectionMarks ?? 'optional'} onChange={event => updateTournament({ sectionMarks: event.target.value as 'optional' | 'required' })}><option value="optional">Optional: judges give a score out of 50</option><option value="required">Required: judges mark every section</option></select></label>
+        </div></MoreSettings>
+        <MoreSettings title="District contest" summary={tournament.stateQualifying ? `Top ${tournament.stateQualifying.qualifiers} qualify for State, ${tournament.stateQualifying.alternates} ${tournament.stateQualifying.alternates === 1 ? 'alternate' : 'alternates'}` : 'Off: an invitational'}><StateQualifying/></MoreSettings>
+        <MoreSettings title="Fees and drops" summary={`$${(tournament.fees ?? defaultFees).entry} per entry, $${(tournament.fees ?? defaultFees).judge} per judge not brought`}><FeeSettings editable={editable}/></MoreSettings>
+        <MoreSettings title="Entry limits" summary={tournament.schoolEntryCap || tournament.eventEntryCap ? [tournament.schoolEntryCap && `${tournament.schoolEntryCap} per school`, tournament.eventEntryCap && `${tournament.eventEntryCap} per event`].filter(Boolean).join(', ') : 'No limits'}><EntryLimits editable={editable}/></MoreSettings>
+        <MoreSettings title="Public calendar and live page" summary={`${tournament.listed === false ? 'Not listed' : 'Listed on the calendar'}. Live page for parents ${tournament.followLive ? 'on' : 'off'}.`}><ListingSettings editable={editable}/><FollowSetting/></MoreSettings>
       </div>
     </section>}
 

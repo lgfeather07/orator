@@ -18,7 +18,7 @@ export function DirectorGuidePrint() {
       <section className="pg-block" aria-labelledby="dg-before">
         <h4 id="dg-before">Before the day</h4>
         <ol className="pg-steps">
-          <li><b>Details.</b> Setup → Details: date, events, rounds, round times, fees, and Final round (finals, or no finals and place from prelims). The final-round choice locks once you start.</li>
+          <li><b>Details.</b> Setup → Details: date, events, rounds and Final round; round times, fees, district rules and the public calendar are under More settings below them. Final round is finals, or no finals with places from prelims. The final-round choice locks once you start.</li>
           <li><b>Invite coaches.</b> Copy the invite link under Getting started on Setup and send it. Coaches make a free account and register their school. The link opens only if the tournament is listed under Public calendar on Details.</li>
           <li><b>Approve people.</b> People tab: approve coaches, judges with accounts and students who ask to join. Judges a coach enters are approved at once and get a private sign-in link from their coach.</li>
           <li><b>Entries close.</b> Press Close entries at the top of Setup. Changes after you build the schedule mean rebuilding it.</li>
