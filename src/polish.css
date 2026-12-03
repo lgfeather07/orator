@@ -97,7 +97,7 @@
 .embedded-ballot-head { border-radius: 14px 14px 0 0; }
 .embedded-ballot .phone-frame { overflow: visible; max-height: none; }
 .jb-score-card, .jb-rating-card { background: var(--surface); }
-.jb-foot { margin-bottom: 14px; }
+.jb-foot { margin-top: 2px; }
 
 /* Director details: the basics and events first, then less-used settings in groups that open on click. */
 .setup-more-list { margin-top: 22px; display: grid; gap: 8px; }
