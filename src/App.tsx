@@ -145,38 +145,11 @@ function Rating({ value, setValue }: { value: number; setValue: (n: number) => v
   )}</div>;
 }
 
-function PaperBallot() {
-  const [step, setStep] = useState<'choose' | 'camera' | 'preview' | 'uploading' | 'success'>('choose');
-  const [flash, setFlash] = useState(false);
-  if (step === 'camera') return <div className="camera-screen">
-    <div className="camera-top"><button className="icon-button inverse" onClick={() => setStep('choose')}><Icon name="close"/></button><span>Align ballot within frame</span><button className={`icon-button inverse ${flash ? 'active' : ''}`} aria-label="Toggle camera flash" onClick={() => setFlash(!flash)}><Icon name="sparkle"/></button></div>
-    <div className="viewfinder"><span className="corner tl"/><span className="corner tr"/><span className="corner bl"/><span className="corner br"/>
-      <div className="paper-ghost"><strong>Official ballot</strong><i/><i/><i/><i/><i/></div>
-    </div>
-    <div className="camera-help"><Icon name="info"/> Hold steady in good light</div>
-    <button className="shutter" aria-label="Take photo" onClick={() => setStep('preview')}><span/></button>
-  </div>;
-  if (step === 'preview' || step === 'uploading' || step === 'success') return <div className="scan-preview">
-    <div className="preview-art"><div className="scanned-paper"><span>Round 2, Informative</span><strong>Judge Ballot</strong>{[1,2,3,4,5].map(n => <i key={n}/>)}</div></div>
-    {step === 'preview' && <><h2>Is everything readable?</h2><p>Make sure ranks, signatures, and comments are visible.</p><div className="preview-actions"><Button variant="secondary" onClick={() => setStep('camera')}>Retake</Button><Button icon="upload" onClick={() => setStep('uploading')}>Use photo</Button></div></>}
-    {step === 'uploading' && <div className="upload-panel"><span className="spinner"/><h2>Uploading ballot…</h2><Progress value={68}/><p>Keep Orator open. We’ll finish if your connection drops.</p><Button variant="secondary" onClick={() => setStep('success')}>Simulate complete</Button></div>}
-    {step === 'success' && <div className="success-panel"><span className="success-icon"><Icon name="check" size={26}/></span><h2>Ballot uploaded</h2><p>Round 2 is filed and available to the tournament director.</p><Button onClick={() => setStep('choose')}>Done</Button></div>}
-  </div>;
-  return <div className="paper-content">
-    <div className="paper-intro"><span className="illustration"><Icon name="file" size={38}/></span><h2>Add a paper ballot</h2><p>Upload a saved file or scan a paper ballot with your camera.</p></div>
-    <button className="choice-card" onClick={() => setStep('camera')}><span className="choice-icon"><Icon name="camera"/></span><span><strong>Scan with camera</strong><small>Fastest · PDF created automatically</small></span><Icon name="arrow"/></button>
-    <button className="choice-card" onClick={() => setStep('uploading')}><span className="choice-icon"><Icon name="upload"/></span><span><strong>Upload file</strong><small>PDF, JPG, or PNG · up to 10 MB</small></span><Icon name="arrow"/></button>
-    <div className="offline-note"><Icon name="wifi"/><span><strong>Weak connection?</strong> Paper ballot scanning is a preview: nothing is uploaded or read yet.</span></div>
-  </div>;
-}
-
 function BallotPage({ room }: { room?: BallotRoom }) {
   const { recordRoomResults } = useStore();
-  const [format, setFormat] = useState<'e' | 'paper'>('e');
   return <MobileFrame>
     <MobileHeader title="Judge Leather" subtitle={room?.key.tournament ?? 'Larkspur Invitational'}/>
-    <div className="segmented ballot-toggle"><button className={format === 'e' ? 'active' : ''} onClick={() => setFormat('e')}>E-ballot</button><button className={format === 'paper' ? 'active' : ''} onClick={() => setFormat('paper')}>Paper</button></div>
-    {format === 'e' ? <JudgeBallot key={room?.sectionId ?? 'sample'} room={room} onSubmitted={room ? rows => recordRoomResults(room.sectionId, rows) : undefined}/> : <PaperBallot/>}
+    <JudgeBallot key={room?.sectionId ?? 'sample'} room={room} onSubmitted={room ? rows => recordRoomResults(room.sectionId, rows) : undefined}/>
   </MobileFrame>;
 }
 

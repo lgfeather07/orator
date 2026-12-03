@@ -16,7 +16,6 @@ const guides: Record<string, [string, string][]> = {
     ['Check in each speaker', 'Mark every speaker present or no-show as they arrive.'],
     ['Score and time', 'Rate each criterion from 1 to 5, record the speaking time, and write a comment.'],
     ['Rank and submit', 'Drag speakers into order on the ranking step. Orator blocks duplicate ranks and ranks that contradict points.'],
-    ['Prefer paper?', 'Switch to “Paper” to scan or upload a handwritten ballot.'],
   ],
   coach: [
     ['Watch your team live', 'The overview shows who is competing, checked in, and waiting on ballots.'],

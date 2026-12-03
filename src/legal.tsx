@@ -195,7 +195,7 @@ const pages: Record<LegalPage, { title: string; intro: string; body: ReactNode }
         </ul>
       </Section>
       <Section title="Known limits">
-        <p>Orator is still being built and hasn’t been tested with every screen reader. The paper-ballot scanning screens are a preview.</p>
+        <p>Orator is still being built and hasn’t been tested with every screen reader.</p>
       </Section>
       <Section title="Tell us">
         <p>If something is hard to use, contact {contact}. Tell us the page and what you were trying to do.</p>
