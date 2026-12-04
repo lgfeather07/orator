@@ -135,3 +135,9 @@ body { font-variant-numeric: tabular-nums; }
 .access-empty, .checkin-empty, .goal-empty, .issue-empty, .pref-empty, .rooms-empty, .team-ballots-empty, .pr-none {
   color: var(--muted); font-size: 13.5px; line-height: 1.5;
 }
+
+/* Ballot criteria: any number of sections open at once, with one control to open or close them all. */
+.jb-criteria .card-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.jb-criteria .card-label small { flex-basis: 100%; }
+.jb-open-all { margin-left: auto; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--brand); font: 600 12.5px var(--font-body); cursor: pointer; }
+.jb-open-all:hover { border-color: var(--brand); }

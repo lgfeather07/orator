@@ -115,7 +115,10 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
   const dirty = useRef(false);
   const [tab, setTab] = useState<'score' | 'rank'>('score');
   const [current, setCurrent] = useState(remote || room ? speakers[0].code : 'C4');
-  const [open, setOpen] = useState(0);
+  // Criteria sections the judge has open. Any number can be open at once; the first starts open.
+  const [open, setOpen] = useState<number[]>([0]);
+  const isOpen = (index: number) => open.includes(index);
+  const toggle = (index: number) => setOpen(isOpen(index) ? open.filter(i => i !== index) : [...open, index]);
   const [ballots, setBallots] = useState(() => remote || room ? emptyRound(speakers) : startingBallots);
   const [order, setOrder] = useState(speakers.map(speaker => speaker.code));
   const [dragged, setDragged] = useState<string | null>(null);
@@ -168,7 +171,7 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
   const scoreWord = 'scores';
   const lower = 'a lower score', higher = 'a higher score';
   const speakerIndex = speakers.findIndex(item => item.code === current);
-  const goTo = (code: string) => { setCurrent(code); setOpen(0); };
+  const goTo = (code: string) => { setCurrent(code); setOpen([0]); };
   const flagsFor = (code: string) => { const data = ballots[code]; return { penalty: timeStatus(secondsOf(data), event, classA).penalty, dq: data.dq.length > 0 }; };
 
   // The judge ranks on performance. Anyone with a time penalty is then placed one rank lower
@@ -330,7 +333,7 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
     <div className="jb-top">
       <div><span className="jb-badges"><Badge tone="info">{ballotRoundLabel(room, ballotKey.round)}</Badge><Badge tone="success" icon="check">NSAA ballot format</Badge></span><strong>{room ? event.name : `Varsity ${event.name}`}</strong><span>{ballotKey.room} · {room?.time ?? '9:30 AM'} · {speakers.length} {speakers.length === 1 ? 'speaker' : 'speakers'} · {limitText(event, classA)}</span></div>
       <div className="jb-selects">{event.time.classAMax && <label><span>School class</span><select aria-label="School class" value={classA ? 'a' : 'other'} onChange={change => { dirty.current = true; setClassA(change.target.value === 'a'); }}><option value="other">Classes B–D · {clock(event.time.max)}</option><option value="a">Class A · {clock(event.time.classAMax)}</option></select></label>}
-      {!room && <label><span>Event</span><select aria-label="Event" value={eventId} onChange={change => { dirty.current = true; setEventId(change.target.value); setOpen(0); }}>{ballotEvents.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}</div>
+      {!room && <label><span>Event</span><select aria-label="Event" value={eventId} onChange={change => { dirty.current = true; setEventId(change.target.value); setOpen([0]); }}>{ballotEvents.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}</div>
     </div>
     <div className="segmented jb-tabs"><button className={tab === 'score' ? 'active' : ''} onClick={() => setTab('score')}>1 · Score speakers</button><button className={tab === 'rank' ? 'active' : ''} onClick={() => setTab('rank')}>2 · Rank the round</button></div>
 
@@ -351,16 +354,16 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
 
       {absent(current) ? <div className="jb-absent"><Icon name="info"/><span><strong>{speaker.name} is marked as a no-show.</strong><small>They are left out of your ranking. Tap “No-show” again to undo.</small></span></div> : <div className="jb-grid">
         <section className="criteria-card jb-criteria">
-          <div className="card-label"><span>Criteria for evaluation</span><small>{marking ? `${ballot.marks.filter(Boolean).length} of ${event.criteria.length} sections marked${marksRequired ? ' · required' : ' · optional'}` : 'What to listen for'}</small></div>
+          <div className="card-label"><span>Criteria for evaluation</span><button type="button" className="jb-open-all" onClick={() => setOpen(open.length === event.criteria.length ? [] : event.criteria.map((_, i) => i))}>{open.length === event.criteria.length ? 'Close all' : 'Open all'}</button><small>{marking ? `${ballot.marks.filter(Boolean).length} of ${event.criteria.length} sections marked${marksRequired ? ' · required' : ' · optional'}` : 'What to listen for'}</small></div>
           {!marksRequired && <label className="jb-mark-toggle"><input type="checkbox" checked={marking} onChange={change => setMarking(change.target.checked)}/><span><strong>Mark each section 1–10</strong><small>Optional. When all five are marked, they add up to the score.</small></span></label>}
-          {event.criteria.map((item, index) => <div className={`criterion ${open === index ? 'open' : ''}`} key={item.name}>
-            <button className="criterion-trigger" onClick={() => setOpen(open === index ? -1 : index)}>
+          {event.criteria.map((item, index) => <div className={`criterion ${isOpen(index) ? 'open' : ''}`} key={item.name}>
+            <button type="button" className="criterion-trigger" aria-expanded={isOpen(index)} onClick={() => toggle(index)}>
               <span className="criterion-name"><span className={`status-dot ${marking && ballot.marks[index] ? 'complete' : ''}`}/><span><strong>{item.name}</strong><small>{marking && ballot.marks[index] ? `Marked ${ballot.marks[index]} of ${MARK_MAX}` : `${item.questions.length} question${item.questions.length > 1 ? 's' : ''} to consider`}</small></span></span>
               <Icon name="chevron"/>
             </button>
-            {open === index && <div className="criterion-body"><ul className="jb-questions">{item.questions.map(question => <li key={question}>{question}</li>)}</ul>
+            {isOpen(index) && <div className="criterion-body"><ul className="jb-questions">{item.questions.map(question => <li key={question}>{question}</li>)}</ul>
               {marking && <div className="jb-mark"><span>Section mark</span><div className="rating rating-10" aria-label={`${item.name} mark from 1 to ${MARK_MAX}`}>{Array.from({ length: MARK_MAX }, (_, i) => i + 1).map(value =>
-                <button key={value} className={value === ballot.marks[index] ? 'selected' : ''} aria-label={`Mark ${value}`} onClick={() => { update({ marks: ballot.marks.map((old, i) => i === index ? value : old) }); const next = ballot.marks.findIndex((old, i) => i > index && !old); if (next >= 0) setOpen(next); }}>{value}</button>)}</div></div>}
+                <button key={value} className={value === ballot.marks[index] ? 'selected' : ''} aria-label={`Mark ${value}`} onClick={() => { update({ marks: ballot.marks.map((old, i) => i === index ? value : old) }); const next = ballot.marks.findIndex((old, i) => i > index && !old); if (next >= 0 && !isOpen(next)) setOpen([...open, next]); }}>{value}</button>)}</div></div>}
             </div>}
           </div>)}
           <fieldset className="jb-focus">
