@@ -44,6 +44,7 @@ import { LiveMyGrowth, LiveStudentGrowth } from './LiveGrowth';
 import { PlanGate } from './CoachPlan';
 import { CoachTeam, StudentTeamPractice } from './Team';
 import { FollowView, useFollowRoute } from './Follow';
+import { FeedbackView, useFeedbackRoute } from './Feedback';
 import { TeamCompare } from './TeamCompare';
 import { AlertSettingsPanel, DirectorAlerts } from './Alerts';
 import { CoachJudgesPanel, DirectorCoachJudges, JudgeLinkView, useJudgeLinkRoute } from './CoachJudges';
@@ -124,6 +125,7 @@ function AccountNav({ page, setPage, onHatAdded, dark, setDark }: { page: Page; 
     )}<AddHat onAdded={onHatAdded}/></nav>
     <div className="preview-actions">
       <span className="account-name"><Avatar initials={profile.initials} size="sm"/><span>{profile.name}</span></span>
+      {profile.roles.includes('director') && <a className="account-signout account-feedback" href="#/feedback">Judge feedback</a>}
       <button className="account-signout" onClick={signOut}>Sign out</button>
       <button className="theme-button" aria-label="Toggle light or dark theme" onClick={() => setDark(!dark)}><Icon name={dark ? 'sun' : 'moon'}/></button>
     </div>
@@ -707,6 +709,7 @@ function Workspace() {
   const [publicRoute, openPublic] = usePublicRoute();
   const [judgeLink, openJudgeLink] = useJudgeLinkRoute();
   const [follow, openFollow] = useFollowRoute();
+  const [feedback, openFeedback] = useFeedbackRoute();
   const skip = <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); const main = document.getElementById('main'); main?.setAttribute('tabindex', '-1'); main?.focus(); }}>Skip to main content</a>;
   const footer = <LegalFooter onOpen={openLegal}/>;
   const signedIn = authConfigured && profile !== null && !recovering;
@@ -739,6 +742,8 @@ function Workspace() {
   if (judgeLink) return <div className={dark ? 'app dark' : 'app'}>{skip}<JudgeLinkView key={judgeLink.token ?? 'rooms'} route={judgeLink} go={openJudgeLink} dark={dark} setDark={setDark} onExit={() => setPage(home)}/>{footer}</div>;
   // The live page for parents and spectators (Follow.tsx), no account needed.
   if (follow) return <div className={dark ? 'app dark' : 'app'}>{skip}<FollowView route={follow} onClose={() => openFollow(null)} dark={dark} setDark={setDark}/></div>;
+  // Judge feedback (Feedback.tsx): the Orator team sees all of it, a director their own tournaments'.
+  if (feedback) return <div className={dark ? 'app dark' : 'app'}>{skip}<FeedbackView onClose={() => openFeedback(false)} dark={dark} setDark={setDark}/></div>;
   if (publicRoute) return <div className={dark ? 'app dark' : 'app'}>{skip}<PublicResultsView route={publicRoute} onClose={() => openPublic(null)} dark={dark} setDark={setDark}/></div>;
   if (authConfigured && !signedIn && !demo) return <div className={dark ? 'app dark' : 'app'}>{skip}<AuthPage key={authMode} initialMode={authMode} initialKind={pendingRegistration() ? 'staff' : undefined} notice={<RegistrationNotice/>} onDemo={() => { setDemo(true); setPage('signin'); }}/>{footer}</div>;
   return <NavigationContext.Provider value={navigate}><div className={dark ? 'app dark' : 'app'}>{skip}{signedIn ? <AccountNav page={current} setPage={navigate} onHatAdded={role => setPage(role)} dark={dark} setDark={setDark}/> : <PrototypeNav page={current} setPage={navigate} dark={dark} setDark={setDark}/>}{content}{footer}</div></NavigationContext.Provider>;

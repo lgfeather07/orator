@@ -100,6 +100,9 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   await page.locator('.fl-people button').first().click();
   check(/Maya Rodriguez/.test(await page.locator('.fl-student').innerText()) && await page.locator('.fl-student li').count() > 0, 'a parent finds a student on the live page and sees their rooms');
   await axe('live page', 'main');
+  await page.goto(SITE + '#/feedback'); await page.waitForSelector('.fb-summary');
+  check(/found judging on Orator easier/.test(await page.locator('.fb-stat').innerText()) && await page.locator('.fb-bar').count() === 5, 'the judge feedback page totals the first question');
+  await axe('judge feedback page', 'main');
 
   // Public pages.
   await page.goto(SITE + '#/results'); await page.waitForTimeout(800);

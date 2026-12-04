@@ -1,3 +1,4 @@
+import { JudgeFeedbackCard } from './Feedback';
 import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Icon, Progress } from './ui';
 import { roundSpeakers, useStore, type Presence } from './store';
@@ -123,8 +124,6 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
   const [order, setOrder] = useState(speakers.map(speaker => speaker.code));
   const [dragged, setDragged] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  const [feedbackSent, setFeedbackSent] = useState(false);
-  const [experience, setExperience] = useState('');
 
   const event = ballotEvents.find(item => item.id === eventId) || ballotEvents[0];
   const speaker = speakers.find(item => item.code === current)!;
@@ -318,14 +317,7 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
     <h2>{ballotRoundLabel(room, ballotKey.round)} ballot submitted</h2>
     <p>Ranks, scores, times, comments, and your reasons for decision are filed with the tab room{remote ? ' and saved to your account. The ballot is now locked' : ''}. Your private notes stay with you.</p>
     <ol className="jb-final">{finalRanked.map((code, index) => { const flags = flagsFor(code); return <li key={code}><strong>{index + 1}</strong><span>{speakers.find(item => item.code === code)!.name}{flags.penalty && <em> · lowered one rank for time</em>}{flags.dq && <em> · disqualification reported</em>}</span><small>{showRating ? `${ratingOf(ballots[code])} · ` : ""}{clock(secondsOf(ballots[code]) || 0)}</small></li>; })}</ol>
-    <section className="jb-card jb-experience">
-      <div className="field-label"><span>How is this tournament running?</span><small>Optional · goes to the director</small></div>
-      {feedbackSent ? <p className="jb-sent"><Icon name="check" size={15}/> Thanks. Your feedback was sent to the tournament director.</p> : <>
-        <div className="jb-chips">{['Running on time', 'Rooms were easy to find', 'Schedule was tight', 'Instructions were unclear'].map(option => <button key={option} className={experience.includes(option) ? 'on' : ''} onClick={() => setExperience(text => text.includes(option) ? text.replace(`${option}. `, '') : `${text}${option}. `)}>{option}</button>)}</div>
-        <textarea value={experience} onChange={change => setExperience(change.target.value)} placeholder="Anything the director should change for next time?"/>
-        <Button variant="secondary" icon="send" disabled={!experience.trim()} onClick={() => setFeedbackSent(true)}>Send feedback</Button>
-      </>}
-    </section>
+    <JudgeFeedbackCard tournamentId={room?.tournamentId ?? null} live={remote}/>
   </div>;
 
   return <div className="jb">

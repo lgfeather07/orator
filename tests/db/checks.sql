@@ -270,4 +270,21 @@ select pg_temp.check(:'follow' not like '%judge%' and :'follow' not like '%Olive
 select pg_temp.check(exists (select 1 from followable_tournaments() where id = :'tid'), 'the tournament is listed among live pages');
 reset role; set role authenticated;
 
+-- ── Judge feedback (after a ballot is submitted)
+select pg_temp.as_user('coach');
+insert into judge_feedback (tournament_id, compared, improve, running, director_note) values (:'tid', 5, 'Bigger timer', '{"Running on time"}', 'Room 2 was cold');
+select pg_temp.check((select count(*) from judge_feedback) = 1, 'a member of the tournament can send feedback and read their own');
+select pg_temp.check(pg_temp.refused('update judge_feedback set compared = 1'), 'feedback cannot be changed after it is sent');
+select pg_temp.check(pg_temp.refused('insert into judge_feedback (compared) values (null)'), 'empty feedback is refused');
+select pg_temp.as_user('director');
+select pg_temp.check((select director_note from judge_feedback where tournament_id = :'tid') = 'Room 2 was cold', 'the tournament''s director reads feedback from their tournament');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b1', false);
+select pg_temp.check(pg_temp.refused(format('insert into judge_feedback (tournament_id, compared) values (%L, 1)', :'tid')), 'someone outside the tournament cannot send feedback for it');
+select pg_temp.check((select count(*) from judge_feedback) = 0 and not am_orator_team(), 'someone outside the tournament reads no feedback');
+reset role;
+insert into private.orator_team (user_id) values ('00000000-0000-4000-8000-0000000000b1') on conflict do nothing;
+set role authenticated;
+select pg_temp.check(am_orator_team() and (select tournament from judge_feedback_list() where improve = 'Bigger timer') = 'CI Invitational', 'the Orator team reads all feedback, with the tournament name');
+select pg_temp.check(pg_temp.refused('insert into private.orator_team (user_id) values (''00000000-0000-4000-8000-0000000000c2'')'), 'nobody can add themselves to the Orator team from the app');
+
 \echo All database checks passed.
