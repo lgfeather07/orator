@@ -1,5 +1,5 @@
 import { JudgeFeedbackCard } from './Feedback';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge, Button, Icon, Progress } from './ui';
 import { roundSpeakers, useStore, type Presence } from './store';
 import { entryLoadByName, loadLabel } from './tournament';
@@ -42,6 +42,15 @@ const emptyRound = (list: Speaker[]) => Object.fromEntries(list.map(item => [ite
 
 /** A real room from the director's schedule. Without one, the ballot shows the sample round. */
 export type BallotRoom = { key: BallotKey; tournamentId: string; sectionId: string; eventId: string; time: string; speakers: Speaker[]; final?: boolean; stage?: 'prelim' | 'semi' | 'final' };
+/** One speaker's finished ballot, as an open-mode judge copies it onto the meet's official ballot. */
+export type OpenBallotRow = { code: string; name: string; school: string; title: string; present: boolean | null; rank: number | null; score: number | null; time: string; timeNote: string; penalty: boolean; comments: string; reason: string; note: string; dq: string[]; focus: string };
+/**
+ * Open mode (OpenBallot.tsx): a judge types in their own competitors with no tournament or account.
+ * Everything stays on this device under `storageKey`; nothing is sent to the database.
+ */
+export type OpenMode = { storageKey: string; renderDone: (rows: OpenBallotRow[], eventName: string, reopen: () => void) => ReactNode };
+type OpenSaved = { ballots: Record<string, SpeakerBallot>; order: string[]; eventId: string; classA: boolean; presence: Record<string, Presence | undefined>; submitted: boolean };
+const readOpen = (key: string): OpenSaved | null => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as OpenSaved : null; } catch { return null; } };
 const bandOf = (rating: number) => RATING_BANDS.find(band => band.values.includes(rating))?.label ?? '';
 const maxFor = (event: BallotEvent, classA: boolean) => classA && event.time.classAMax ? event.time.classAMax : event.time.max;
 const limitText = (event: BallotEvent, classA: boolean) => event.time.min ? `${clock(event.time.min)}–${clock(event.time.max)}` : `${clock(maxFor(event, classA))} maximum`;
@@ -69,7 +78,9 @@ export function SpeakerCheckIn({ code, compact = false, onChange }: { code: stri
   </div>;
 }
 
-export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmitted?: (rows: { entryId: string; rank: number; rating: number }[]) => void }) {
+export function JudgeBallot({ room, onSubmitted, open: openMode }: { room?: BallotRoom; onSubmitted?: (rows: { entryId: string; rank: number; rating: number }[]) => void; open?: OpenMode }) {
+  // Open mode restores this device's copy once, on first render.
+  const [saved] = useState(() => openMode ? readOpen(openMode.storageKey) : null);
   const speakers: Speaker[] = room?.speakers ?? roundSpeakers;
   const ballotKey = room?.key ?? THIS_ROUND;
   const link = room ? { tournamentId: room.tournamentId, sectionId: room.sectionId } : undefined;
@@ -96,13 +107,14 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
     if (!on) { dirty.current = true; setBallots(all => Object.fromEntries(Object.entries(all).map(([code, ballot]) => [code, { ...ballot, score: fullyMarked(ballot) ? String(markTotal(ballot)) : ballot.score, marks: ballot.marks.map(() => 0) }]))); }
   };
   const { profile } = useAuth();
-  const loadOf = (name: string) => loadLabel(entryLoadByName(entries, name));
+  // Open mode has no tournament entry list, so never guess that a speaker is in two rooms.
+  const loadOf = (name: string) => openMode ? '' : loadLabel(entryLoadByName(entries, name));
   const firstName = (code: string) => speakers.find(item => item.code === code)!.name.split(' ')[0];
   const firstNames = (codes: string[]) => codes.map(firstName).join(', ');
   /** Signed-in judges save to the database; the demo keeps everything in the browser. */
-  const remote = profile !== null;
-  const [eventId, setEventId] = useState(room?.eventId ?? 'info');
-  const [classA, setClassA] = useState(false);
+  const remote = profile !== null && !openMode;
+  const [eventId, setEventId] = useState(saved?.eventId ?? room?.eventId ?? 'info');
+  const [classA, setClassA] = useState(saved?.classA ?? false);
   const [ballotId, setBallotId] = useState<string | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>(remote ? 'loading' : 'ready');
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed' | 'offline'>('idle');
@@ -120,10 +132,34 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
   const [open, setOpen] = useState<number[]>([0]);
   const isOpen = (index: number) => open.includes(index);
   const toggle = (index: number) => setOpen(isOpen(index) ? open.filter(i => i !== index) : [...open, index]);
-  const [ballots, setBallots] = useState(() => remote || room ? emptyRound(speakers) : startingBallots);
-  const [order, setOrder] = useState(speakers.map(speaker => speaker.code));
+  const [ballots, setBallots] = useState(() => {
+    if (!(remote || room)) return startingBallots;
+    const next = emptyRound(speakers);
+    // A restored open-mode ballot keeps only speakers still in the round (the judge may have edited the list).
+    if (saved) speakers.forEach(item => { if (saved.ballots[item.code]) next[item.code] = { ...blank(), ...saved.ballots[item.code] }; });
+    return next;
+  });
+  const [order, setOrder] = useState(() => {
+    const codes = speakers.map(speaker => speaker.code);
+    return saved ? [...saved.order.filter(code => codes.includes(code)), ...codes.filter(code => !saved.order.includes(code))] : codes;
+  });
   const [dragged, setDragged] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  // A finished open ballot reopens if the judge has since added or removed a competitor, so nobody is left unscored.
+  const [submitted, setSubmitted] = useState(() => !!saved?.submitted && saved.order.length === speakers.length && speakers.every(item => saved.order.includes(item.code)));
+  // Open mode: put back this round's attendance (the shared store may hold another round's), then keep every change on this device.
+  const [presenceReady, setPresenceReady] = useState(!openMode);
+  useEffect(() => {
+    if (!openMode) return;
+    speakers.forEach(item => setSpeakerPresence(item.code, saved?.presence?.[item.code]));
+    setPresenceReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!openMode || !presenceReady) return;
+    const presence = Object.fromEntries(speakers.map(item => [item.code, speakerPresence[item.code]]));
+    try { localStorage.setItem(openMode.storageKey, JSON.stringify({ ballots, order, eventId, classA, presence, submitted } satisfies OpenSaved)); } catch { /* storage blocked */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ballots, order, eventId, classA, speakerPresence, submitted, presenceReady]);
 
   const event = ballotEvents.find(item => item.id === eventId) || ballotEvents[0];
   const speaker = speakers.find(item => item.code === current)!;
@@ -312,6 +348,16 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
   if (loadState === 'loading') return <div className="jb jb-loading"><span className="spinner"/><p>Loading your ballot…</p></div>;
   if (loadState === 'failed') return <div className="jb jb-loading"><span className="state-icon"><Icon name="warning"/></span><p>We couldn’t load your ballot. Check your connection and reopen it.</p></div>;
 
+  if (submitted && openMode) {
+    const rows: OpenBallotRow[] = speakers.map(item => {
+      const data = ballots[item.code]; const presence = speakerPresence[item.code]; const place = finalRanked.indexOf(item.code); const seconds = secondsOf(data);
+      const status = timeStatus(seconds, event, classA);
+      return { code: item.code, name: item.name, school: item.school, title: titleOf(item.code), present: presence ? presence === 'present' : null, rank: place >= 0 ? place + 1 : null,
+        score: pointsOf(data) || null, time: seconds === null ? '' : clock(seconds), timeNote: seconds === null ? '' : status.text, penalty: status.penalty,
+        comments: data.general.trim(), reason: data.comment.trim(), note: data.note.trim(), dq: data.dq, focus: data.focus === null || data.focus === undefined ? '' : event.criteria[data.focus]?.name ?? '' };
+    }).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+    return <>{openMode.renderDone(rows, event.name + (event.time.classAMax ? (classA ? ' · Class A' : ' · Classes B–D') : ''), () => { setSubmitted(false); setTab('rank'); })}</>;
+  }
   if (submitted) return <div className="jb jb-done">
     <span className="success-icon"><Icon name="check" size={26}/></span>
     <h2>{ballotRoundLabel(room, ballotKey.round)} ballot submitted</h2>
@@ -323,7 +369,7 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
   return <div className="jb">
     {remote && (queued || saveState === 'offline' || !online) && <div className="jb-offline-banner"><Icon name="clock" size={18}/><span><strong>{queued ? 'Your ballot is submitted on this laptop.' : 'No internet right now. Keep judging.'}</strong> {queued ? 'It sends to the tab room by itself as soon as the connection is back. You can open your next room.' : 'Everything you enter is saved on this laptop and syncs when the connection returns. If the laptop itself fails, finish on a paper ballot and give it to the tab room.'}</span></div>}
     <div className="jb-top">
-      <div><span className="jb-badges"><Badge tone="info">{ballotRoundLabel(room, ballotKey.round)}</Badge><Badge tone="success" icon="check">NSAA ballot format</Badge></span><strong>{room ? event.name : `Varsity ${event.name}`}</strong><span>{ballotKey.room} · {room?.time ?? '9:30 AM'} · {speakers.length} {speakers.length === 1 ? 'speaker' : 'speakers'} · {limitText(event, classA)}</span></div>
+      <div><span className="jb-badges"><Badge tone="info">{ballotRoundLabel(room, ballotKey.round)}</Badge><Badge tone="success" icon="check">NSAA ballot format</Badge></span><strong>{room ? event.name : `Varsity ${event.name}`}</strong><span>{[ballotKey.room, room ? room.time : '9:30 AM', `${speakers.length} ${speakers.length === 1 ? 'speaker' : 'speakers'}`, limitText(event, classA)].filter(Boolean).join(' · ')}</span></div>
       <div className="jb-selects">{event.time.classAMax && <label><span>School class</span><select aria-label="School class" value={classA ? 'a' : 'other'} onChange={change => { dirty.current = true; setClassA(change.target.value === 'a'); }}><option value="other">Classes B–D · {clock(event.time.max)}</option><option value="a">Class A · {clock(event.time.classAMax)}</option></select></label>}
       {!room && <label><span>Event</span><select aria-label="Event" value={eventId} onChange={change => { dirty.current = true; setEventId(change.target.value); setOpen([0]); }}>{ballotEvents.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}</div>
     </div>
@@ -359,7 +405,7 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
             </div>}
           </div>)}
           <fieldset className="jb-focus">
-            <legend><strong>What should {speaker.name.split(' ')[0]} work on most?</strong><small>Optional · one tap · goes to their coach as a practice suggestion</small></legend>
+            <legend><strong>What should {speaker.name.split(' ')[0]} work on most?</strong><small>{openMode ? 'Optional · one tap · shows on your finished ballot' : 'Optional · one tap · goes to their coach as a practice suggestion'}</small></legend>
             <div className="jb-focus-options">{event.criteria.map((item, index) => <button type="button" key={item.name} className={ballot.focus === index ? 'selected' : ''} aria-pressed={ballot.focus === index} onClick={() => update({ focus: ballot.focus === index ? null : index })}>{ballot.focus === index && <Icon name="check" size={13}/>}{item.name}</button>)}</div>
           </fieldset>
           <p className="jb-extra"><Icon name="info" size={14}/> {marking ? (marksRequired ? `This tournament asks for a mark from 1 to ${MARK_MAX} in every section. The five marks add up to the score.` : `Mark all five sections and they add up to the score below, or leave them blank and type the score yourself.`) : 'Use these as a guide, then give a score out of 50 below.'}</p>
@@ -433,13 +479,13 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
           return <div key={code} className={`jb-rank-row ${outOfOrder.has(code) ? 'conflict' : ''} ${dragged === code ? 'dragging' : ''}`} draggable onDragStart={() => setDragged(code)} onDragEnd={() => setDragged(null)} onDragOver={drag => drag.preventDefault()} onDrop={() => dropOn(code)}>
             <span className="jb-grip"><Icon name="drag"/></span>
             <span className="jb-rank-number">{index + 1}</span>
-            <span className="jb-rank-name"><strong>{item.name}{flags.penalty && <Badge tone="danger" icon="clock">{lowered(code) ? 'Lowered one rank for time' : 'Time penalty · already last'}</Badge>}{flags.dq && <Badge tone="danger" icon="warning">DQ reported</Badge>}</strong><small>{code} · {item.school}{data.note ? ` · ${data.note}` : ''}</small>{titleOf(code) && <em className="jb-rank-title">“{titleOf(code).replace(/^[“"]|[”"]$/g, '')}”</em>}</span>
+            <span className="jb-rank-name"><strong>{item.name}{flags.penalty && <Badge tone="danger" icon="clock">{lowered(code) ? 'Lowered one rank for time' : 'Time penalty · already last'}</Badge>}{flags.dq && <Badge tone="danger" icon="warning">DQ reported</Badge>}</strong><small>{[openMode ? '' : code, item.school, data.note].filter(Boolean).join(' · ')}</small>{titleOf(code) && <em className="jb-rank-title">“{titleOf(code).replace(/^[“"]|[”"]$/g, '')}”</em>}</span>
             <span className={flags.penalty ? 'jb-over' : ''}>{seconds === null ? '—' : clock(seconds)}</span>
             <span>{pointsOf(data) ? <><strong>{pointsOf(data)}</strong><small> / 50{showRating ? ` · ${bandOf(ratingOf(data))}` : ''}</small></> : <small>No score yet</small>}</span>
             <span className="jb-arrows"><button aria-label={`Move ${item.name} up`} disabled={ranked.indexOf(code) === 0} onClick={() => move(code, -1)}>↑</button><button aria-label={`Move ${item.name} down`} disabled={ranked.indexOf(code) === ranked.length - 1} onClick={() => move(code, 1)}>↓</button></span>
           </div>;
         })}
-        {noShows.map(code => <div key={code} className="jb-rank-row no-show"><span/><span className="jb-rank-number">–</span><span className="jb-rank-name"><strong>{speakers.find(entry => entry.code === code)!.name}</strong><small>{code} · No-show, not ranked</small></span><span>—</span><span>—</span><span/></div>)}
+        {noShows.map(code => <div key={code} className="jb-rank-row no-show"><span/><span className="jb-rank-number">–</span><span className="jb-rank-name"><strong>{speakers.find(entry => entry.code === code)!.name}</strong><small>{[openMode ? '' : code, 'No-show, not ranked'].filter(Boolean).join(' · ')}</small></span><span>—</span><span>—</span><span/></div>)}
       </div>
 
       <div className="jb-checks">
@@ -448,10 +494,10 @@ export function JudgeBallot({ room, onSubmitted }: { room?: BallotRoom; onSubmit
         <div className={notCheckedIn.length ? 'bad' : 'ok'}><Icon name={notCheckedIn.length ? 'warning' : 'check'}/><span><strong>{notCheckedIn.length ? `${notCheckedIn.length} speaker${notCheckedIn.length > 1 ? 's' : ''} not checked in` : 'Attendance recorded'}</strong><small>{notCheckedIn.length ? `Mark ${firstNames(notCheckedIn)} as present or no-show.` : 'Everyone is marked present or no-show.'}</small></span>{notCheckedIn.length > 0 && <button onClick={() => { goTo(notCheckedIn[0]); setTab('score'); }}>Check in {firstName(notCheckedIn[0])}</button>}</div>
       </div>
       {finalRanked.length > 0 && (() => { const missing = finalRanked.filter(code => ballots[code]?.focus === null || ballots[code]?.focus === undefined);
-        return <p className="jb-focus-nudge"><Icon name={missing.length ? 'sparkle' : 'check'} size={14}/> {missing.length ? <>Optional: say what {firstNames(missing)} should work on most. Their coach turns it into a practice goal. <button type="button" onClick={() => { goTo(missing[0]); setTab('score'); }}>Add it</button></> : 'Every speaker has a “work on” pick for their coach.'}</p>; })()}
+        return <p className="jb-focus-nudge"><Icon name={missing.length ? 'sparkle' : 'check'} size={14}/> {missing.length ? <>Optional: say what {firstNames(missing)} should work on most. {openMode ? '' : 'Their coach turns it into a practice goal. '}<button type="button" onClick={() => { goTo(missing[0]); setTab('score'); }}>Add it</button></> : 'Every speaker has a “work on” pick for their coach.'}</p>; })()}
       <p className="jb-rule jb-rank-rule"><Icon name="info" size={14}/> Rank speakers on performance. Anyone more than 30 seconds outside the time limit is placed one rank lower automatically, so they can finish below a speaker with {lower}.</p>
 
-      <div className="jb-nav"><Button variant="secondary" onClick={() => setTab('score')}>Back to scoring</Button>{saveLine}<Button disabled={!canSubmit || submitting || queued} onClick={submit}>{submitting ? 'Submitting…' : queued ? 'Waiting for internet' : 'Submit ballot'}</Button></div>
+      <div className="jb-nav"><Button variant="secondary" onClick={() => setTab('score')}>Back to scoring</Button>{saveLine}<Button disabled={!canSubmit || submitting || queued} onClick={submit}>{submitting ? 'Submitting…' : queued ? 'Waiting for internet' : openMode ? 'Finish ballot' : 'Submit ballot'}</Button></div>
     </>}
   </div>;
 }

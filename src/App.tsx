@@ -45,6 +45,7 @@ import { PlanGate } from './CoachPlan';
 import { CoachTeam, StudentTeamPractice } from './Team';
 import { FollowView, useFollowRoute } from './Follow';
 import { FeedbackView, useFeedbackRoute } from './Feedback';
+import { OpenBallotView, useOpenBallotRoute } from './OpenBallot';
 import { TeamCompare } from './TeamCompare';
 import { AlertSettingsPanel, DirectorAlerts } from './Alerts';
 import { CoachJudgesPanel, DirectorCoachJudges, JudgeLinkView, useJudgeLinkRoute } from './CoachJudges';
@@ -126,6 +127,7 @@ function AccountNav({ page, setPage, onHatAdded, dark, setDark }: { page: Page; 
     <div className="preview-actions">
       <span className="account-name"><Avatar initials={profile.initials} size="sm"/><span>{profile.name}</span></span>
       {profile.roles.includes('director') && <a className="account-signout account-feedback" href="#/feedback">Judge feedback</a>}
+      <a className="account-signout account-feedback" href="#/open">Open ballot</a>
       <button className="account-signout" onClick={signOut}>Sign out</button>
       <button className="theme-button" aria-label="Toggle light or dark theme" onClick={() => setDark(!dark)}><Icon name={dark ? 'sun' : 'moon'}/></button>
     </div>
@@ -710,6 +712,7 @@ function Workspace() {
   const [judgeLink, openJudgeLink] = useJudgeLinkRoute();
   const [follow, openFollow] = useFollowRoute();
   const [feedback, openFeedback] = useFeedbackRoute();
+  const [openBallot, openOpenBallot] = useOpenBallotRoute();
   const skip = <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); const main = document.getElementById('main'); main?.setAttribute('tabindex', '-1'); main?.focus(); }}>Skip to main content</a>;
   const footer = <LegalFooter onOpen={openLegal}/>;
   const signedIn = authConfigured && profile !== null && !recovering;
@@ -743,6 +746,8 @@ function Workspace() {
   // The live page for parents and spectators (Follow.tsx), no account needed.
   if (follow) return <div className={dark ? 'app dark' : 'app'}>{skip}<FollowView route={follow} onClose={() => openFollow(null)} dark={dark} setDark={setDark}/></div>;
   // Judge feedback (Feedback.tsx): the Orator team sees all of it, a director their own tournaments'.
+  // Open ballot (OpenBallot.tsx): judge any meet with your own competitors, saved only on this device. No account needed.
+  if (openBallot) return <div className={dark ? 'app dark' : 'app'}>{skip}<OpenBallotView onClose={() => openOpenBallot(false)} dark={dark} setDark={setDark}/></div>;
   if (feedback) return <div className={dark ? 'app dark' : 'app'}>{skip}<FeedbackView onClose={() => openFeedback(false)} dark={dark} setDark={setDark}/></div>;
   if (publicRoute) return <div className={dark ? 'app dark' : 'app'}>{skip}<PublicResultsView route={publicRoute} onClose={() => openPublic(null)} dark={dark} setDark={setDark}/></div>;
   if (authConfigured && !signedIn && !demo) return <div className={dark ? 'app dark' : 'app'}>{skip}<AuthPage key={authMode} initialMode={authMode} initialKind={pendingRegistration() ? 'staff' : undefined} notice={<RegistrationNotice/>} onDemo={() => { setDemo(true); setPage('signin'); }}/>{footer}</div>;
