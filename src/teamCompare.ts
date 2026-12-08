@@ -32,12 +32,16 @@ async function liveScoring(): Promise<PublishedScoring[]> {
 }
 
 /** Every published tournament and team total, plus the two schools' published placings. */
-export async function loadComparison(school: string, rival: string, includeDemoTournament: boolean): Promise<CompareData> {
+/** The team point scale each tournament published (live), or the sample season's own (demo). */
+export const loadScoring = (includeDemoTournament: boolean, sample = false): Promise<PublishedScoring[]> => supabase && !sample ? liveScoring() : Promise.resolve(demoScoring(includeDemoTournament));
+
+/** `sample`: use the demo's sample season even when accounts are connected (the signed-out demo workspaces). */
+export async function loadComparison(school: string, rival: string, includeDemoTournament: boolean, sample = false): Promise<CompareData> {
   const [all, mine, theirs, scoring] = await Promise.all([
-    loadPublished({}, includeDemoTournament),
-    school.trim() ? loadPublished({ school }, includeDemoTournament) : Promise.resolve(null),
-    rival.trim() && !sameSchool(rival, school) ? loadPublished({ school: rival }, includeDemoTournament) : Promise.resolve(null),
-    supabase ? liveScoring() : Promise.resolve(demoScoring(includeDemoTournament)),
+    loadPublished({}, includeDemoTournament, sample),
+    school.trim() ? loadPublished({ school }, includeDemoTournament, sample) : Promise.resolve(null),
+    rival.trim() && !sameSchool(rival, school) ? loadPublished({ school: rival }, includeDemoTournament, sample) : Promise.resolve(null),
+    supabase && !sample ? liveScoring() : Promise.resolve(demoScoring(includeDemoTournament)),
   ]);
   const placings = [...(mine?.placings ?? []), ...(theirs?.placings ?? [])];
   // The demo returns every placing for the list query; keep only the two schools' rows either way.

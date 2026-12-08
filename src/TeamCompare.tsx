@@ -22,10 +22,10 @@ const placeText = (place: number | null) => place ? ordinal(place) : 'no team po
 
 type Load = { state: 'loading' } | { state: 'failed'; message: string } | { state: 'ready'; data: CompareData; key: string };
 
-function useComparisonData(school: string, rival: string): Load {
+function useComparisonData(school: string, rival: string, sample: boolean): Load {
   const store = useStore();
   // As on the other public pages: the demo tournament counts only while it stays finished and published.
-  const includeDemo = !authConfigured && store.tournament.status === 'finished';
+  const includeDemo = (sample || !authConfigured) && store.tournament.status === 'finished';
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [version, setVersion] = useState(0);
   useEffect(() => { const bump = () => setVersion(value => value + 1); window.addEventListener('orator-published', bump); return () => window.removeEventListener('orator-published', bump); }, []);
@@ -33,11 +33,11 @@ function useComparisonData(school: string, rival: string): Load {
     let current = true;
     const key = `${school}|${rival}`;
     setLoad(previous => previous.state === 'ready' ? previous : { state: 'loading' });
-    loadComparison(school, rival, includeDemo)
+    loadComparison(school, rival, includeDemo, sample)
       .then(data => { if (current) setLoad({ state: 'ready', data, key }); })
       .catch(caught => { if (current) setLoad({ state: 'failed', message: caught instanceof Error ? caught.message : 'Results could not be loaded.' }); });
     return () => { current = false; };
-  }, [school, rival, includeDemo, version]);
+  }, [school, rival, includeDemo, sample, version]);
   return load;
 }
 
@@ -251,7 +251,10 @@ export function TeamCompare({ school: initialSchool, rival: initialRival = '', s
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
   }, [page]);
-  const load = useComparisonData(school, rival);
+  // Signed out in a workspace is the demo: show the sample season, even when accounts are connected.
+  const { live } = useStore();
+  const sample = !live && !page;
+  const load = useComparisonData(school, rival, sample);
   const data = load.state === 'ready' ? load.data : null;
   const suggestions = useMemo(() => data ? suggestRivals(data.teams, school) : [], [data, school]);
   const schools = useMemo(() => data ? schoolsIn(data) : [], [data]);
@@ -272,7 +275,7 @@ export function TeamCompare({ school: initialSchool, rival: initialRival = '', s
 
   const pick = (setter: (value: string) => void) => (value: string) => { setter(value); setTournamentId(ALL); };
   const heading = <>{page ? <header className="pr-intro"><span className="eyebrow">Compare teams</span><h1>{school}{rival ? <> <span className="tc-vs">vs</span> {rival}</> : ''}</h1><p>Head to head at the tournaments both schools attended, from published final placings and team points. <a href={schoolLink(school)}>{school} season results</a></p></header>
-    : <div className="tc-intro"><div><h2>Compare teams</h2><p>Your team against another school, from published finals and team points</p></div>{rival && <a className="button button-secondary" href={compareHref(school, rival)}><Icon name="arrow" size={16}/><span>Open the public page</span></a>}</div>}</>;
+    : <div className="tc-intro"><div><h2>Compare teams</h2><p>Your team against another school, from published finals and team points</p></div>{rival && !sample && <a className="button button-secondary" href={compareHref(school, rival)}><Icon name="arrow" size={16}/><span>Open the public page</span></a>}</div>}</>;
 
   const controls = <section className="panel tc-controls" aria-label="Choose the teams to compare">
     <div className="tc-pickers">

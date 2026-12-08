@@ -183,9 +183,10 @@ async function liveTournaments(): Promise<PublishedTournament[]> {
 /**
  * What a public page needs. `filter` narrows the rows to one tournament, one school, or one student.
  * In the demo, `includeDemoTournament` adds the demo's own tournament if its director published it.
+ * `sample` reads the fictional sample season even when accounts are connected: the signed-out demo workspaces use it.
  */
-export async function loadPublished(filter: { tournamentId?: string; school?: string; student?: string }, includeDemoTournament = true): Promise<PublishedResults> {
-  if (!supabase) {
+export async function loadPublished(filter: { tournamentId?: string; school?: string; student?: string }, includeDemoTournament = true, sample = false): Promise<PublishedResults> {
+  if (!supabase || sample) {
     const all = demoResults(includeDemoTournament);
     const keep = <T extends { tournamentId: string; school: string }>(row: T & { student?: string }) => (!filter.tournamentId || row.tournamentId === filter.tournamentId) && (!filter.school || sameSchool(row.school, filter.school)) && (!filter.student || (row.student !== undefined && sameName(row.student, filter.student)));
     return { tournaments: all.tournaments, placings: all.placings.filter(keep), teams: filter.student ? [] : all.teams.filter(keep) };

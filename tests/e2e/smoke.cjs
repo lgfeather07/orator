@@ -88,6 +88,31 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   await page.getByRole('button', { name: /^Add 1 judge/ }).click(); await page.waitForTimeout(300);
   check(/Pat Rivera/.test(await page.locator('.cj-list').innerText()), 'pasted judges are added');
 
+  // Coach: team stats, the team point leaderboard, Compare teams and the practice calendar; a student signs up.
+  const coachTab = async name => { await page.getByRole('button', { name, exact: true }).click(); await page.waitForTimeout(400); };
+  await coachTab('Team stats'); await page.waitForSelector('.ts-tiles');
+  check(await page.locator('.ts-rows').first().locator('li').count() > 0 && await page.locator('.ts-vs').count() === 1, 'team stats show points by event and compare two students');
+  await axe('team stats', '.ts');
+  await coachTab('Leaderboard'); await page.waitForSelector('.ts-leaders li');
+  check(await page.locator('.ts-leaders li').count() >= 2 && /pts/.test(await page.locator('.ts-leaders').innerText()), 'the leaderboard ranks students by team points');
+  await coachTab('Compare teams'); await page.waitForSelector('.tc-intro');
+  check(/Tournament by tournament/.test(await page.locator('.role-dashboard').innerText()), 'the demo compares teams from the sample season');
+  await coachTab('Practice calendar'); await page.waitForSelector('.pc-week');
+  await page.getByRole('button', { name: 'Add practice time' }).click();
+  const soon = new Date(); soon.setDate(soon.getDate() + 1); const day = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
+  await page.locator('.pc-fields input[type=date]').fill(day);
+  await page.locator('.pc-fields input[type=time]').nth(0).fill('20:00'); await page.locator('.pc-fields input[type=time]').nth(1).fill('20:45');
+  await page.getByPlaceholder('e.g. Room 118').fill('Smoke Room');
+  await page.getByRole('button', { name: 'Add practice', exact: true }).click();
+  check(await page.locator('.pc-slot', { hasText: 'Smoke Room' }).count() === 1, 'a coach adds a practice time');
+  await axe('practice calendar', '.pc');
+  await role('Student'); await page.getByRole('button', { name: 'Practice sign-up', exact: true }).click();
+  await page.locator('.pc-list > li', { hasText: 'Smoke Room' }).getByRole('button', { name: 'Sign up' }).click();
+  check(/signed up/.test(await page.locator('.pc-ok').innerText()), 'a student signs up for a coach’s practice');
+  await axe('practice sign-up', '.pc-student');
+  await role('Coach'); await coachTab('Practice calendar');
+  check(/Maya Rodriguez/.test(await page.locator('.pc-slot', { hasText: 'Smoke Room' }).innerText()), 'the coach sees who signed up');
+
   // Parents and spectators: the live page, once the director turns it on and publishes the schedule.
   await role('Director'); await page.locator('.director-tabs button', { hasText: 'Setup' }).click(); await page.getByRole('tab', { name: 'Details' }).click();
   await page.locator('.setup-more summary', { hasText: 'Public calendar and live page' }).click();

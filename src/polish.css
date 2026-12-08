@@ -59,6 +59,7 @@
 .role-hero.coach-hero h2, .role-hero.student-hero h2 { color: var(--ink); }
 .role-hero.coach-hero p, .role-hero.student-hero p { color: var(--muted); }
 .role-hero.coach-hero .button-primary, .role-hero.student-hero .button-primary { color: #fff; background: var(--brand); box-shadow: none; }
+.dark .role-hero.coach-hero .button-primary, .dark .role-hero.student-hero .button-primary { color: var(--night); }
 .role-hero.coach-hero .button-secondary, .role-hero.student-hero .button-secondary { color: var(--ink); background: var(--surface); border-color: var(--border); }
 .role-hero.coach-hero .button-secondary:hover, .role-hero.student-hero .button-secondary:hover { background: var(--surface-2); }
 .role-hero.coach-hero .hero-stat strong, .role-hero.student-hero .hero-stat strong { color: var(--brand); }

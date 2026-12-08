@@ -1,0 +1,65 @@
+/* Team statistics and leaderboard (TeamStats.tsx). Series colors validated for color-blind separation in both themes. */
+.ts { --ts-a: #5a3dd4; --ts-b: #f07a54; display: grid; gap: 16px; }
+.dark .ts { --ts-a: #9a84ff; --ts-b: #e8784f; }
+.ts-panel { padding-bottom: 16px; }
+.ts-panel .panel-head { flex-wrap: wrap; gap: 10px 16px; }
+.ts-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.ts-select { display: grid; gap: 4px; font-size: 12.5px; font-weight: 650; color: var(--muted); }
+.ts-select select { min-height: 40px; min-width: 150px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); font: 500 14px var(--font-body); }
+.ts-empty { margin: 0; padding: 14px 18px; color: var(--muted); font-size: 13.5px; display: flex; gap: 8px; align-items: center; }
+.ts-tiles { margin: 0 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ts-tiles > div { padding: 14px; border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 2px; }
+.ts-tiles span { color: var(--muted); font-size: 12.5px; font-weight: 650; }
+.ts-tiles strong { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ts-tiles small { color: var(--muted); font-size: 12.5px; }
+.ts-sub { margin: 20px 18px 8px; font-size: 14px; font-weight: 650; }
+.ts-rows { margin: 0; padding: 0 18px; list-style: none; display: grid; gap: 4px; }
+.ts-rows > li { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 14px; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); }
+.ts-rows > li:first-child { border-top: 0; }
+.ts-name { display: grid; gap: 2px; min-width: 0; }
+.ts-name strong { font-size: 14px; }
+.ts-name small { color: var(--muted); font-size: 12.5px; }
+.ts-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; min-width: 0; }
+.ts-bar i { height: 14px; display: block; }
+.ts-bar b { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.ts-fill-a { background: var(--ts-a); }
+.ts-fill-b { background: var(--ts-b); }
+.ts-bar em { font-style: normal; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); min-width: 64px; }
+.ts-pair { display: grid; gap: 4px; }
+.ts-pairs .ts-bar em { min-width: 150px; font-weight: 600; }
+.ts-legend { margin: 0 18px 6px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
+.ts-legend span { display: flex; align-items: center; gap: 7px; }
+.ts-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.ts-table-wrap { margin: 0 18px; overflow-x: auto; }
+.ts-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.ts-table th, .ts-table td { padding: 9px 10px; text-align: left; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.ts-table thead th { border-top: 0; color: var(--muted); font-size: 12.5px; font-weight: 650; }
+.ts-table tbody th { font-weight: 600; }
+.ts-table tbody th small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; }
+.ts-vs td.ts-lead { font-weight: 750; }
+.ts-key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 6px; vertical-align: 0; }
+.ts-key-a { background: var(--ts-a); } .ts-key-b { background: var(--ts-b); }
+.ts-pickers { margin: 0 18px 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 12px; }
+.ts-pickers .ts-select > span { display: flex; align-items: center; gap: 6px; }
+.ts-pickers .ts-select i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.ts-pick-a i { background: var(--ts-a); } .ts-pick-b i { background: var(--ts-b); }
+.ts-board { --ts-a: #5a3dd4; }
+.dark .ts-board { --ts-a: #9a84ff; }
+.ts-leaders { margin: 0; padding: 0 18px; list-style: none; }
+.ts-leaders > li { display: grid; grid-template-columns: 30px 32px minmax(140px, 240px) minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+.ts-leaders > li:first-child { border-top: 0; }
+.ts-place { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font-weight: 750; font-size: 13px; color: var(--muted); background: var(--surface-2); }
+.ts-top .ts-place { color: var(--brand); background: var(--brand-soft); }
+.ts-top-1 .ts-place { color: #fff; background: var(--brand); }
+.ts-board .ts-bar em { min-width: 96px; }
+.ts-note { margin: 12px 18px 0; color: var(--muted); font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
+@media (max-width: 760px) {
+  .ts-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 14px; }
+  .ts-rows, .ts-leaders { padding: 0 14px; }
+  .ts-rows > li { grid-template-columns: 1fr; gap: 6px; }
+  .ts-leaders > li { grid-template-columns: 28px 32px minmax(0, 1fr); }
+  .ts-leaders .ts-bar { grid-column: 1 / -1; }
+  .ts-pickers { grid-template-columns: 1fr; margin: 0 14px 12px; }
+  .ts-pairs .ts-bar em { min-width: 0; white-space: normal; }
+  .ts-table-wrap, .ts-sub, .ts-legend { margin-left: 14px; margin-right: 14px; }
+}
