@@ -21,6 +21,7 @@ const ALIASES: Record<string, string[]> = {
   humorous: ['humorous prose', 'humorous prose interpretation', 'humorous interpretation', 'humorous interp', 'hum', 'hp', 'hi'],
   duet: ['duet acting', 'duet', 'dut', 'da'],
   duo: ['duo interpretation', 'duo interp', 'duo'],
+  impromptu: ['impromptu speaking', 'impromptu', 'imp', 'imp speaking'],
 };
 
 /** Match what a coach typed ("Extemp", "INF", "oral interp of drama", "Informative Speaking (INF)") to an event id. */

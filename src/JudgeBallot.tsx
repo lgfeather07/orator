@@ -386,7 +386,7 @@ export function JudgeBallot({ room, onSubmitted, open: openMode }: { room?: Ball
 
       <div className="jb-speaker">
         <div><span className="eyebrow">Speaker {speakerIndex + 1} of {speakers.length}{room ? '' : ` · ${speaker.code}`}</span><h2>{speaker.name}</h2><p>{speaker.school}</p>
-          <label className="jb-title"><span>Title or thesis</span><input value={ballot.title ?? speaker.title ?? ''} onChange={change => update({ title: change.target.value })} placeholder={speaker.title ? '' : 'Write it down if the speaker didn’t announce one'} maxLength={200}/></label>{loadOf(speaker.name) && <p className="jb-load"><Badge tone="info" icon="users">{loadOf(speaker.name)}</Badge> In more than one room this round. They may arrive late or need to leave early.</p>}</div>
+          <label className="jb-title"><span>{event.titleLabel ?? 'Title or thesis'}</span><input value={ballot.title ?? speaker.title ?? ''} onChange={change => update({ title: change.target.value })} placeholder={speaker.title ? '' : event.titlePlaceholder ?? 'Write it down if the speaker didn’t announce one'} maxLength={300}/></label>{loadOf(speaker.name) && <p className="jb-load"><Badge tone="info" icon="users">{loadOf(speaker.name)}</Badge> In more than one room this round. They may arrive late or need to leave early.</p>}</div>
         <SpeakerCheckIn code={current} onChange={() => { dirty.current = true; }}/>
       </div>
 
@@ -414,6 +414,7 @@ export function JudgeBallot({ room, onSubmitted, open: openMode }: { room?: Ball
         <div className="jb-side">
           <section className="jb-card">
             <div className="field-label"><span>Comments</span><small>Strengths and suggestions for {speaker.name.split(' ')[0]}</small></div>
+            {event.commentRule && <p className="jb-comment-rule"><Icon name="info" size={14}/> {event.commentRule}</p>}
             <textarea className="jb-general" value={ballot.general} onChange={change => update({ general: change.target.value })} placeholder="General comments on the performance. What worked? What should the speaker work on?"/>
           </section>
 
@@ -456,7 +457,7 @@ export function JudgeBallot({ room, onSubmitted, open: openMode }: { room?: Ball
 
           <details className="jb-card jb-dq" open={ballot.dq.length > 0}>
             <summary><span>Disqualification</span>{ballot.dq.length > 0 ? <Badge tone="danger" icon="warning">{ballot.dq.length} reported</Badge> : <small>None reported</small>}</summary>
-            {event.disqualifications.length === 0 ? <p>The NSAA ballot lists no specific disqualification grounds for {event.name}. Report a concern to the tab room from Help.</p> : <>
+            {event.disqualifications.length === 0 ? <p>{event.source ? `The ${event.source} lists no disqualification grounds.` : `The NSAA ballot lists no specific disqualification grounds for ${event.name}.`} Report a concern to the tab room from Help.</p> : <>
               <p>This entry is disqualified for:</p>
               {event.disqualifications.map(reason => <label key={reason}><input type="checkbox" checked={ballot.dq.includes(reason)} onChange={() => update({ dq: ballot.dq.includes(reason) ? ballot.dq.filter(item => item !== reason) : [...ballot.dq, reason] })}/><span>{reason}</span></label>)}
               <p>The tab room confirms every disqualification before results change.</p>

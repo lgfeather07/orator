@@ -106,6 +106,7 @@ function RoundSetup({ initial, isNew, onSave, onCancel }: { initial: OpenRound; 
   const move = (index: number, direction: -1 | 1) => { const next = [...round.speakers]; [next[index], next[index + direction]] = [next[index + direction], next[index]]; set({ speakers: next }); };
   const named = round.speakers.filter(item => item.name.trim());
   const pair = round.eventId === 'duet' || round.eventId === 'duo';
+  const promptEvent = Boolean(ballotEvents.find(item => item.id === round.eventId)?.titleLabel);
   const stageValue = round.stage === 'prelim' ? String(round.round) : round.stage;
   const submit = () => {
     setTried(true);
@@ -130,7 +131,7 @@ function RoundSetup({ initial, isNew, onSave, onCancel }: { initial: OpenRound; 
         <div className="ob-speaker-fields">
           <label><span>Name</span><input value={item.name} onChange={change => setSpeaker(item.code, { name: change.target.value })} placeholder={pair ? 'Both names' : 'Competitor name'} maxLength={80} aria-invalid={tried && !named.length && index === 0} autoFocus={index === round.speakers.length - 1 && index > 0}/></label>
           <label><span>School or code <small>optional</small></span><input value={item.school} onChange={change => setSpeaker(item.code, { school: change.target.value })} placeholder="e.g. North Star or B12" maxLength={80}/></label>
-          <label className="ob-wide"><span>Title <small>optional</small></span><input value={item.title} onChange={change => setSpeaker(item.code, { title: change.target.value })} placeholder="You can also add it while judging" maxLength={200}/></label>
+          <label className="ob-wide"><span>{promptEvent ? 'Question / prompt' : 'Title'} <small>optional</small></span><input value={item.title} onChange={change => setSpeaker(item.code, { title: change.target.value })} placeholder={promptEvent ? 'Add it here or while judging, once they draw' : 'You can also add it while judging'} maxLength={300}/></label>
         </div>
         <span className="ob-speaker-actions">
           <button type="button" aria-label={`Move competitor ${index + 1} up`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
@@ -167,12 +168,15 @@ function JudgeRound({ round, onEdit, onList, onNext }: { round: OpenRound; onEdi
   </>;
 }
 
+/** Impromptu ballots record the drawn prompt where other events record a title. */
+const titleWord = (round: OpenRound) => ballotEvents.find(item => item.id === round.eventId)?.titleLabel ? 'Prompt' : 'Title';
+
 function ballotText(round: OpenRound, rows: OpenBallotRow[], event: string) {
   const lines = [[round.meet, roundLabel(round), event, round.room].filter(Boolean).join(' · '), ''];
   rows.forEach(row => {
     lines.push(`${row.rank ? `Rank ${row.rank}` : row.present === false ? 'No-show' : 'Not ranked'} · ${row.name}${row.school ? ` (${row.school})` : ''}`);
     if (row.present === false) { lines.push(''); return; }
-    if (row.title) lines.push(`Title: ${row.title}`);
+    if (row.title) lines.push(`${titleWord(round)}: ${row.title}`);
     lines.push(`Score: ${row.score ?? '—'} / 50 · Time: ${row.time || '—'}${row.penalty ? ` (${row.timeNote})` : ''}`);
     if (row.dq.length) lines.push(`Disqualification: ${row.dq.join('; ')}`);
     if (row.comments) lines.push(`Comments: ${row.comments}`);
@@ -202,7 +206,7 @@ function FinishedBallot({ round, rows, event, reopen, onList, onNext }: { round:
       <ol className="ob-results">{rows.map(row => <li key={row.code} className={row.present === false ? 'no-show' : ''}>
         <div className="ob-result-top">
           <span className="ob-rank">{row.rank ?? '–'}</span>
-          <div><strong>{row.name}</strong><small>{[row.school, row.title && `“${row.title.replace(/^[“"]|[”"]$/g, '')}”`].filter(Boolean).join(' · ')}</small></div>
+          <div><strong>{row.name}</strong><small>{[row.school, row.title && `${titleWord(round) === 'Prompt' ? 'Prompt: ' : ''}“${row.title.replace(/^[“"]|[”"]$/g, '')}”`].filter(Boolean).join(' · ')}</small></div>
           {row.present === false ? <Badge tone="neutral">No-show</Badge> : <span className="ob-score"><strong>{row.score ?? '—'}</strong><small>/ 50</small></span>}
         </div>
         {row.present !== false && <dl>

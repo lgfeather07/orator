@@ -1,5 +1,6 @@
 /**
- * NSAA speech ballots, transcribed from the official ballot PDF (11 events).
+ * NSAA speech ballots, transcribed from the official ballot PDF (11 events),
+ * plus Impromptu, built in the same format from the NSDA Impromptu comment sheet.
  * Every ballot shares the same scoring: a rank with no ties, a rating from 35 to 50,
  * a recorded time, a reason for decision, and event-specific disqualification grounds.
  */
@@ -10,6 +11,13 @@ export type BallotEvent = {
   time: { min?: number; max: number; classAMax?: number; note?: string };
   criteria: { name: string; questions: string[] }[];
   disqualifications: string[];
+  /** Set for events that aren’t on the NSAA ballot PDF: the sheet the questions come from. */
+  source?: string;
+  /** What the speaker header field asks for, when it isn't a title or thesis. */
+  titleLabel?: string;
+  titlePlaceholder?: string;
+  /** A rule for judges shown above the comment box. */
+  commentRule?: string;
 };
 
 export const RATING_BANDS = [
@@ -18,7 +26,7 @@ export const RATING_BANDS = [
   { label: 'Good', values: [39, 38, 37, 36, 35] },
 ];
 /** Three-letter event codes for tight spaces. */
-export const eventCodes: Record<string, string> = { info: 'INF', persuasive: 'PER', extemp: 'EXT', entertainment: 'ENT', oid: 'OID', poi: 'POI', poetry: 'POE', serious: 'SER', humorous: 'HUM', duet: 'DUT', duo: 'DUO' };
+export const eventCodes: Record<string, string> = { info: 'INF', persuasive: 'PER', extemp: 'EXT', entertainment: 'ENT', oid: 'OID', poi: 'POI', poetry: 'POE', serious: 'SER', humorous: 'HUM', duet: 'DUT', duo: 'DUO', impromptu: 'IMP' };
 /** The lowest rating on the NSAA ballot. */
 export const RATING_MIN = 35;
 /** Section marks run from 1 to this value. */
@@ -116,4 +124,16 @@ export const ballotEvents: BallotEvent[] = [
   { id: 'duo', name: 'Duo Interpretation', short: 'Duo', time: { max: 600 },
     criteria: actingCriteria('Do the actors use stage business, action/reaction, facial expression, and movement?'),
     disqualifications: ['Using scripts, hand props, mechanical sound effects, costuming, or make-up.', 'Using more than two actors.', 'Using staging devices.', 'Actors making direct eye-contact with each other or deliberately touching each other during the presentation, other than during introductory material.'] },
+  { id: 'impromptu', name: 'Impromptu', short: 'Impromptu', source: 'NSDA Impromptu Speaking comment sheet',
+    titleLabel: 'Question / prompt', titlePlaceholder: 'Write down the prompt the speaker drew',
+    commentRule: 'Comments on attire are not permitted.',
+    time: { max: 420, note: 'Seven minutes in all for preparation and speaking. Record the combined time unless the tournament sets its own split.' },
+    criteria: [
+      { name: 'Analysis of prompt', questions: ['Does the student directly address the prompt?', 'Is there a clear thesis?'] },
+      { name: 'Organization', questions: ['Does the student have a clear structure to their speech?', 'Are transitions used to move effectively between each part of the speech?', 'Does the development of the speech make sense?'] },
+      { name: 'Justification & significance', questions: ['Does the student develop justifications for their ideas?', 'Does the student establish significance to the points?'] },
+      { name: 'Vocal delivery', questions: ['Does the student use voice effectively?', 'Is the volume appropriate?', 'Is the speaker confident?'] },
+      { name: 'Physical delivery', questions: ['Does the student use movement and expression effectively?', 'Is there consistent eye contact?'] },
+    ],
+    disqualifications: [] },
 ];
