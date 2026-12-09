@@ -1,9 +1,12 @@
 import { supabase } from './auth';
+import { toParadigm, type JudgeParadigm } from './judgeProfile';
 import type { Division, Entry, Fees, Issue, IssueKind, Judge, JudgePrefs, PracticeGoal, ScheduleChange, Section, Tournament, TournamentStatus, UpdateKind } from './tournament';
 
 export type MemberRole = 'coach' | 'student' | 'judge';
 export type MemberStatus = 'pending' | 'approved' | 'declined';
-export type Member = { tournamentId: string; userId: string; role: MemberRole; school: string; name: string; status: MemberStatus; entriesSent: boolean; resultsReleased: boolean; preferences: JudgePrefs; clean: boolean; knows: string[]; checkedIn: boolean; rosterName: string; coachJudgeId?: string | null };
+export type Member = { tournamentId: string; userId: string; role: MemberRole; school: string; name: string; status: MemberStatus; entriesSent: boolean; resultsReleased: boolean; preferences: JudgePrefs; clean: boolean; knows: string[]; checkedIn: boolean; rosterName: string; coachJudgeId?: string | null;
+  /** Judges only: what they offered (see judgeOffers.ts). */
+  hired?: boolean; availableRounds?: number[] | null; finalsAvailable?: boolean; judgeNote?: string; paradigm?: JudgeParadigm | null };
 export type TournamentRow = Tournament & { id: string; directorId: string };
 
 const fail = (message: string): never => {
@@ -102,8 +105,8 @@ export async function saveTournament(id: string, patch: Partial<Tournament>, who
   if (error) fail(error.message);
 }
 
-type MemberRecord = { tournament_id: string; user_id: string; role: MemberRole; school: string; display_name: string; status: MemberStatus; entries_sent: boolean; results_released?: boolean; event_preferences?: JudgePrefs; clean_judge?: boolean; known_schools?: string[]; checked_in?: boolean; roster_name?: string; coach_judge_id?: string | null };
-const toMember = (row: MemberRecord): Member => ({ tournamentId: row.tournament_id, userId: row.user_id, role: row.role, school: row.school, name: row.display_name, status: row.status, entriesSent: row.entries_sent, resultsReleased: row.results_released ?? false, preferences: Array.isArray(row.event_preferences) ? row.event_preferences : [] , clean: row.clean_judge ?? false, knows: row.known_schools ?? [], checkedIn: row.checked_in ?? false, rosterName: row.roster_name ?? '', coachJudgeId: row.coach_judge_id ?? null });
+type MemberRecord = { tournament_id: string; user_id: string; role: MemberRole; school: string; display_name: string; status: MemberStatus; entries_sent: boolean; results_released?: boolean; event_preferences?: JudgePrefs; clean_judge?: boolean; known_schools?: string[]; checked_in?: boolean; roster_name?: string; coach_judge_id?: string | null; hired?: boolean; available_rounds?: number[] | null; finals_available?: boolean; judge_note?: string; judge_paradigm?: unknown };
+const toMember = (row: MemberRecord): Member => ({ tournamentId: row.tournament_id, userId: row.user_id, role: row.role, school: row.school, name: row.display_name, status: row.status, entriesSent: row.entries_sent, resultsReleased: row.results_released ?? false, preferences: Array.isArray(row.event_preferences) ? row.event_preferences : [] , clean: row.clean_judge ?? false, knows: row.known_schools ?? [], checkedIn: row.checked_in ?? false, rosterName: row.roster_name ?? '', coachJudgeId: row.coach_judge_id ?? null, hired: row.hired ?? false, availableRounds: row.available_rounds ?? null, finalsAvailable: row.finals_available ?? true, judgeNote: row.judge_note ?? '', paradigm: toParadigm(row.judge_paradigm) });
 
 /** The signed-in user's own requests, across all tournaments. */
 export async function listMyMemberships(userId: string): Promise<Member[]> {

@@ -3,7 +3,7 @@
  * The rules for ranking a semifinal room live with the other NSAA rules in results.ts.
  */
 import { SEMI_DEFAULT, SEMI_ROOMS, seedSemis, semifinalStandings, type SemiResult, type SemiStanding, type Standing } from './results';
-import { finalConflict, finalRoom, isFinal, needsAccessibleRoom, parseContest, preferenceFor, roomsFor, stageOf, type Entry, type Judge, type JudgePrefs, type Section, type SemiPlan, type Tournament } from './tournament';
+import { availableForFinals, finalConflict, finalRoom, isFinal, needsAccessibleRoom, parseContest, preferenceFor, roomsFor, stageOf, type Entry, type Judge, type JudgePrefs, type Section, type SemiPlan, type Tournament } from './tournament';
 
 /** The director's semifinal plan for a contest, or null when the contest goes straight to a final. */
 export const semiPlanFor = (tournament: Pick<Tournament, 'semisByContest'>, contest: string): SemiPlan | null => {
@@ -85,7 +85,7 @@ export function buildSemis(tournament: Tournament, contest: string, prelim: Stan
   const sameRound = existing.filter(section => section.round === round && isFinal(section, tournament));
   const busy = new Set(sameRound.map(section => section.judgeId));
   const order = (judge: Judge) => { const prefs = preferences[judge.id]; const level = preferenceFor(prefs, eventId); const index = prefs?.findIndex(item => item.id === eventId) ?? -1; return levelRank[level] * 1000 + (judge.clean ? 0 : 100) + (index >= 0 ? index : 50); };
-  const ranked = judges.map((judge, index) => ({ judge, score: order(judge), index })).sort((a, b) => a.score - b.score || a.index - b.index).map(item => item.judge);
+  const ranked = judges.filter(availableForFinals).map((judge, index) => ({ judge, score: order(judge), index })).sort((a, b) => a.score - b.score || a.index - b.index).map(item => item.judge);
   // Rooms come from the end of the list so they don't take the rooms finals are given, which start at the front.
   const takenRooms = new Set(sameRound.map(section => section.room));
   const rooms = roomsFor(tournament);

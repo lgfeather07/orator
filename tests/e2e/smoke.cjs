@@ -113,6 +113,29 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   await role('Coach'); await coachTab('Practice calendar');
   check(/Maya Rodriguez/.test(await page.locator('.pc-slot', { hasText: 'Smoke Room' }).innerText()), 'the coach sees who signed up');
 
+  // Judges offer themselves; the director accepts, and the schedule keeps to their rounds.
+  await role('Judge'); await page.locator('.role-tabs button', { hasText: 'Judging profile' }).click();
+  await page.waitForSelector('.jo-profile'); await axe('judging profile', '.jo-profile');
+  await page.locator('.role-tabs button', { hasText: 'Offer to judge' }).click();
+  await page.waitForSelector('.jo-board .jo-list > li'); await axe('offer to judge', '.jo-board');
+  const offerRow = page.locator('.jo-board .jo-list > li').filter({ has: page.getByRole('button', { name: /Offer to judge/ }) }).first();
+  const offerName = await offerRow.locator('.jo-what strong').innerText();
+  await offerRow.getByRole('button', { name: /Offer to judge/ }).click();
+  await page.locator('.jo-form label', { hasText: 'The host' }).click();
+  await page.locator('.jo-form .jo-rounds label', { hasText: 'Round 1' }).click();
+  await axe('offer form', '.jo-form');
+  await page.locator('.jo-form').getByRole('button', { name: /Send offer/ }).click(); await page.waitForTimeout(300);
+  check(/Offer sent/.test(await page.locator('.jo-board .jo-list > li').filter({ hasText: offerName }).innerText()), 'a judge can offer to judge a tournament');
+  await page.locator('.role-tabs button', { hasText: 'Preferences' }).click();
+  check(await page.locator('.jo-availability').count() === 1, 'judges set the rounds they can make at this tournament');
+  await role('Director'); await page.locator('.director-tabs button', { hasText: 'Setup' }).click(); await page.getByRole('tab', { name: 'Judges' }).click();
+  await page.waitForSelector('.jo-director'); await axe('offers to judge', '.jo-director');
+  const offersBefore = await page.locator('.jo-director .jo-offers > li').count();
+  await page.locator('.jo-director .jo-offers > li').first().getByRole('button', { name: 'Accept' }).click(); await page.waitForTimeout(200);
+  check(offersBefore > 0 && /In the pool/.test(await page.locator('.jo-director').innerText()), 'the director accepts an offer to judge');
+  await page.getByRole('tab', { name: 'Schedule' }).click(); const rebuild = page.getByRole('button', { name: /Build schedule|Rebuild/ }).first(); if (await rebuild.count()) await rebuild.click(); await page.waitForTimeout(300);
+  check(!/can’t judge Round/.test(await page.locator('main').innerText()), 'a rebuilt schedule keeps judges to their rounds');
+
   // Parents and spectators: the live page, once the director turns it on and publishes the schedule.
   await role('Director'); await page.locator('.director-tabs button', { hasText: 'Setup' }).click(); await page.getByRole('tab', { name: 'Details' }).click();
   await page.locator('.setup-more summary', { hasText: 'Public calendar and live page' }).click();

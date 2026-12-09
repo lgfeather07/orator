@@ -7,6 +7,7 @@ import { cutFor, prelimStandings, sampleFinals, samplePrelims, type FinalResult,
 
 /** What one judge's submitted ballot says about one speaker in one room. */
 export type RoomResult = { entryId: string; sectionId: string; rank: number; rating: number };
+import { offerJudges, resetDemoJudgeOffers, useDemoAvailability, useDemoDirectorOffers } from './judgeProfile';
 import { buildFinal, buildSchedule, contestOf, defaultTournament, divisionLabel, divisionOf, invoiceFor, isFinal, judgePool, noPayment, roundLabel, samplePreferences, seedEntries, type Division, type Entry, type Issue, type IssueKind, type Judge, type JudgePrefs, type Payment, type PracticeGoal, type ScheduleChange, type Section, type UpdateKind, type Tournament, overCap } from './tournament';
 import { ballotEvents } from './ballots';
 import { buildSemis, finalRoundFor, semiPlanFor, semiProgress } from './semis';
@@ -317,7 +318,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const liveTournament = tournaments.find(item => item.id === tournamentId) ?? null;
   const isDirector = live && liveTournament !== null && liveTournament.directorId === userId;
   // Coach-entered judges nobody has signed in as yet are placed by seat; once claimed they are ordinary approved judge rows.
-  const liveJudges: Judge[] = [...members.filter(member => member.role === 'judge' && member.status === 'approved').map(member => ({ id: member.userId, name: member.name || 'Judge', school: member.school, clean: member.clean, knows: member.knows })),
+  const liveJudges: Judge[] = [...members.filter(member => member.role === 'judge' && member.status === 'approved').map(member => ({ id: member.userId, name: member.name || 'Judge', school: member.school, clean: member.clean, knows: member.knows, rounds: member.availableRounds ?? null, finals: member.finalsAvailable ?? true, hired: member.hired ?? false })),
     ...liveCoachJudges.filter(seat => seat.status === 'approved' && !seat.claimed).map(seat => seatAsJudge(seat, true))];
   const myJudgeRow = myMemberships.find(member => member.tournamentId === tournamentId && member.role === 'judge');
   // A note for coaches and judges whenever the director moves something after the schedule is out.
@@ -334,9 +335,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const reloadDrops = () => { if (tournamentId) dropsApi.listDrops(tournamentId).then(setLiveDrops).catch(() => undefined); };
   const patchLiveTournament = (patch: Partial<Tournament>) => setTournaments(list => list.map(item => item.id === tournamentId ? { ...item, ...patch } : item));
 
+  const [demoAvailability] = useDemoAvailability();
+  const [demoOffers] = useDemoDirectorOffers();
   // In the demo, Judge Leather's conflicts are whatever she has set on her own page.
-  const demoJudges = [...judgePool.filter(judge => !seedCoachJudgeIds.includes(judge.id)).map(judge => judge.id === 'jl' ? { ...judge, ...myJudgeProfile, knows: myJudgeProfile.clean ? [] : myJudgeProfile.knows } : judge),
-    ...demoCoachJudges.filter(seat => seat.status === 'approved').map(seat => seatAsJudge(seat, false))];
+  const demoJudges = [...judgePool.filter(judge => !seedCoachJudgeIds.includes(judge.id)).map(judge => judge.id === 'jl' ? { ...judge, ...myJudgeProfile, knows: myJudgeProfile.clean ? [] : myJudgeProfile.knows, rounds: demoAvailability.rounds, finals: demoAvailability.finals } : judge),
+    ...demoCoachJudges.filter(seat => seat.status === 'approved').map(seat => seatAsJudge(seat, false)),
+    // Judges who offered to judge and the director accepted (Judges step).
+    ...offerJudges(demoOffers)];
   const coachJudges = live ? liveCoachJudges : demoCoachJudges;
   // The judges a school brings are the ones its coach entered; schools that entered none keep the number they gave.
   const withEnteredJudges = (school: string, payment: Payment): Payment => { const count = enteredJudgeCount(coachJudges, school); return count === null ? (live ? { ...payment, judgesBringing: 0 } : payment) : { ...payment, judgesBringing: count }; };
@@ -467,7 +472,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     reportIssue: issue => setIssues(current => [{ ...issue, id: `i${Date.now()}`, time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), status: 'open' }, ...current]),
     resolveIssue: id => setIssues(current => current.map(issue => issue.id === id ? { ...issue, status: 'resolved' } : issue)),
     resultsReleased, releaseResults: () => { if (tournament.status === 'finished') setResultsReleased(true); },
-    resetDemo: () => { setTournament(defaultTournament); setEntries(seedEntries); setSubmittedSchools(seedSubmitted); setSections([]); setIssues(seedIssues); setResultsReleased(false); setPrelimResults([]); setFinalResults([]); setRoomResults([]); setPayments(seedJudges()); setScheduleChanges([]); setPracticeGoals(seedGoals); setMyJudgeProfile({ clean: false, knows: ['Ashgrove'] }); setDemoCoachJudges(seedCoachJudges); setDemoDrops([]); setAccessRequests(seedAccessRequests); },
+    resetDemo: () => { setTournament(defaultTournament); setEntries(seedEntries); setSubmittedSchools(seedSubmitted); setSections([]); setIssues(seedIssues); setResultsReleased(false); setPrelimResults([]); setFinalResults([]); setRoomResults([]); setPayments(seedJudges()); setScheduleChanges([]); setPracticeGoals(seedGoals); setMyJudgeProfile({ clean: false, knows: ['Ashgrove'] }); setDemoCoachJudges(seedCoachJudges); setDemoDrops([]); setAccessRequests(seedAccessRequests); resetDemoJudgeOffers(); },
     judgePreferences: { ...samplePoolPreferences, jl: myPreferences },
     myPreferences, savePreferences: setMyPreferences,
     roomResults,

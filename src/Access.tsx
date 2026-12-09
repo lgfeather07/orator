@@ -6,6 +6,7 @@ import type { Member, MemberRole } from './tournamentApi';
 import { useAuth } from './auth';
 import { CalendarLink, clearRegistration, longDate, pendingRegistration } from './Calendar';
 import { DirectorCoachJudges } from './CoachJudges';
+import { OfferDetails } from './JudgeOffers';
 import { TabStaffError, TabStaffToggle, useTabStaff } from './TabSheet';
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).map(part => part[0]).join('').slice(0, 2).toUpperCase() || '?';
@@ -80,7 +81,7 @@ export function PeopleBoard() {
   const rest = members.filter(member => member.status !== 'pending').sort((a, b) => a.role.localeCompare(b.role) || a.school.localeCompare(b.school));
   const row = (member: Member) => <li key={key(member)}>
     <Avatar initials={initials(member.name)} size="sm"/>
-    <div><strong>{member.name || 'Unnamed account'}</strong><small>{roleWord[member.role]}{member.school ? ` · ${member.school}` : ''}</small></div>
+    <div><strong>{member.name || 'Unnamed account'}</strong><small>{roleWord[member.role]}{member.hired ? ' · hired by the host' : member.school ? ` · ${member.school}` : ''}</small>{member.role === 'judge' && !member.coachJudgeId && <OfferDetails hired={member.hired ?? false} school={member.school} rounds={member.availableRounds ?? null} finals={member.finalsAvailable ?? true} note={member.judgeNote ?? ''} paradigm={member.paradigm ?? null} clean={member.clean} knows={member.knows} totalRounds={tournament.rounds} hasFinals={tournament.format !== 'prelims'}/>}</div>
     {member.status === 'pending' ? <span className="people-actions"><Button variant="secondary" disabled={busy === key(member)} onClick={() => decide(member, 'declined')}>Decline</Button><Button icon="check" disabled={busy === key(member)} onClick={() => decide(member, 'approved')}>Approve</Button></span>
       : <span className="people-actions"><TabStaffToggle member={member} staff={staff}/><Badge tone={member.status === 'approved' ? 'success' : 'danger'} icon={member.status === 'approved' ? 'check' : 'close'}>{member.status === 'approved' ? 'Approved' : 'Declined'}</Badge><button className="people-undo" onClick={() => decide(member, member.status === 'approved' ? 'declined' : 'approved')}>{member.status === 'approved' ? 'Remove access' : 'Approve instead'}</button></span>}
   </li>;

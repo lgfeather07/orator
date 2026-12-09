@@ -1,4 +1,5 @@
 import { DirectorCoachJudges } from './CoachJudges';
+import { JudgeOffersPanel, availabilityNote } from './JudgeOffers';
 import { FollowSetting } from './Follow';
 import { useState, type ReactNode } from 'react';
 import { Avatar, Badge, Button, Icon, Progress } from './ui';
@@ -12,7 +13,7 @@ import { GettingStarted } from './GettingStarted';
 import { EntryLimits, WaitlistPanel } from './Waitlist';
 import { ListingSettings } from './Calendar';
 import { RoundAlertsCard } from './Alerts';
-import { defaultFees, divisionOf, entryLoad, isFinal, judgeConflict, loadLabel, roomNeeded, roomsFor, sameSchool, type Section, timeFor } from './tournament';
+import { availableForRound, defaultFees, divisionOf, entryLoad, isFinal, judgeConflict, loadLabel, roomNeeded, roomsFor, sameSchool, type Section, timeFor } from './tournament';
 import { elimRoundLabel } from './semis';
 import { AccessRequestsPanel, AccessScheduleSummary, AccessSectionFlag, accessibleSuffix } from './Accessibility';
 
@@ -29,9 +30,10 @@ function useScheduleChecks() {
     const judge = judgePool.find(item => item.id === section.judgeId);
     return !!judge && section.entryIds.some(id => { const entry = entries.find(item => item.id === id); return !!entry && judgeConflict(judge, entry.school); });
   };
+  const unavailable = (section: Section) => { const judge = judgePool.find(item => item.id === section.judgeId); return !!judge && !availableForRound(judge, section.round); };
   const doubleBooked = (section: Section) => !!section.judgeId && sections.some(other => other.id !== section.id && other.round === section.round && other.judgeId === section.judgeId);
-  const problems = sections.filter(section => !section.judgeId || conflict(section) || doubleBooked(section));
-  return { conflict, doubleBooked, problems };
+  const problems = sections.filter(section => !section.judgeId || conflict(section) || doubleBooked(section) || unavailable(section));
+  return { conflict, doubleBooked, unavailable, problems };
 }
 
 /** Five-step tournament setup: details, coach entries, judges, the schedule, then publish and run. */
@@ -44,7 +46,7 @@ export function DirectorSetup({ judges }: { judges: ReactNode }) {
   const store = useStore();
   const { tournament, updateTournament, entries, submittedSchools, judges: judgePool } = store;
   const sections = store.sections.filter(section => !isFinal(section, tournament));
-  const { conflict, doubleBooked, problems } = useScheduleChecks();
+  const { conflict, doubleBooked, unavailable, problems } = useScheduleChecks();
   const [step, setStep] = useState(0);
   const [round, setRound] = useState(1);
   const [confirmReopen, setConfirmReopen] = useState(false);
@@ -133,7 +135,7 @@ export function DirectorSetup({ judges }: { judges: ReactNode }) {
       </div>
     </section>}
 
-    {step === 2 && <div className="setup-judges"><div className="setup-note"><Icon name="info"/><span><strong>{judgePool.length} {judgePool.length === 1 ? 'judge is' : 'judges are'} available.</strong> {store.live ? 'Judges appear here once you approve them on the People tab. ' : ''}The schedule never gives a judge a room with a speaker from their own school, or from any school they say they know. Clean judges know none of the competitors. Preferences are used for finals only.</span></div>{store.live ? <ul className="judge-roll">{judgePool.map(judge => <li key={judge.id}><Avatar initials={judge.name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase()} size="sm"/><strong>{judge.name}{judge.clean && <Badge tone="success" icon="check">Clean judge</Badge>}</strong><small>{judge.school || 'No school affiliation'}{judge.knows?.length ? `. Knows ${judge.knows.join(', ')}` : ''}{(store.judgePreferences[judge.id] ?? []).some(item => item.level === 'top') ? `. Top finals choices: ${ballotEvents.filter(event => (store.judgePreferences[judge.id] ?? []).some(item => item.id === event.id && item.level === 'top')).map(event => event.short).join(', ')}` : '. No finals preferences yet'}</small></li>)}{judgePool.length === 0 && <li className="empty">No approved judges yet. Rooms will be flagged “Needs a judge” until some are approved.</li>}</ul> : judges}{store.live && <DirectorCoachJudges/>}</div>}
+    {step === 2 && <div className="setup-judges"><div className="setup-note"><Icon name="info"/><span><strong>{judgePool.length} {judgePool.length === 1 ? 'judge is' : 'judges are'} available.</strong> {store.live ? 'Judges appear here once you approve them on the People tab. ' : ''}The schedule never gives a judge a room with a speaker from their own school, or from any school they say they know. Clean judges know none of the competitors. Preferences are used for finals only.</span></div>{store.live ? <ul className="judge-roll">{judgePool.map(judge => <li key={judge.id}><Avatar initials={judge.name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase()} size="sm"/><strong>{judge.name}{judge.clean && <Badge tone="success" icon="check">Clean judge</Badge>}</strong><small>{judge.hired ? 'Hired by the host' : judge.school || 'No school affiliation'}{availabilityNote(judge, tournament.rounds, tournament.format !== 'prelims') ? `. ${availabilityNote(judge, tournament.rounds, tournament.format !== 'prelims')}` : ''}{judge.knows?.length ? `. Knows ${judge.knows.join(', ')}` : ''}{(store.judgePreferences[judge.id] ?? []).some(item => item.level === 'top') ? `. Top finals choices: ${ballotEvents.filter(event => (store.judgePreferences[judge.id] ?? []).some(item => item.id === event.id && item.level === 'top')).map(event => event.short).join(', ')}` : '. No finals preferences yet'}</small></li>)}{judgePool.length === 0 && <li className="empty">No approved judges yet. Rooms will be flagged “Needs a judge” until some are approved.</li>}</ul> : judges}<JudgeOffersPanel/>{store.live && <DirectorCoachJudges/>}</div>}
 
     {step === 3 && <section className="panel setup-step">
       <div className="panel-head"><div><h2>Schedule</h2><p>{built ? `${sections.length} rooms across ${tournament.rounds} rounds` : 'Sort every entry into rooms, rounds, and judges.'}</p></div>
@@ -148,11 +150,11 @@ export function DirectorSetup({ judges }: { judges: ReactNode }) {
         <AccessScheduleSummary/>
         <p className="schedule-hint"><Icon name="info" size={14}/> Students tagged double or triple entered are in more than one room this round. They choose which to go to first, so judges see the same tag and know to expect them late or let them leave early.</p>
         <div className="section-grid">{roundSections.map(section => {
-          const flagged = !section.judgeId || conflict(section) || doubleBooked(section);
+          const flagged = !section.judgeId || conflict(section) || doubleBooked(section) || unavailable(section);
           return <article key={section.id} className={flagged ? 'flagged' : ''}>
             <header><div><label className="room-pick"><span className="sr-only">Room for {eventName(section.eventId)} {section.label}</span><select className={roomNeeded(section.room) ? 'needed' : ''} value={section.room} onChange={event => store.assignRoom(section.id, event.target.value)}>{[...new Set([section.room, ...roomsFor(tournament)])].map(room => { const taken = roundSections.some(other => other.id !== section.id && other.room === room); return <option key={room} value={room}>{room}{accessibleSuffix(tournament, room)}{taken ? ' (in use)' : ''}</option>; })}</select></label><strong>{eventName(section.eventId)}</strong><small>{section.label} · {section.entryIds.length} speakers</small></div>
-              <label><span>Judge</span><select aria-label={`Judge for ${eventName(section.eventId)} ${section.label}`} value={section.judgeId ?? ''} onChange={event => store.assignJudge(section.id, event.target.value || null)}><option value="">Needs a judge</option>{judgePool.map(judge => <option key={judge.id} value={judge.id}>{judge.name}{judge.clean ? ' · clean' : judge.school ? ` · ${judge.school}` : ''}</option>)}</select></label></header>
-            {flagged && <p className="section-flag"><Icon name="warning" size={14}/> {!section.judgeId ? 'No judge is free for this room. Pick one or add judges.' : conflict(section) ? 'This judge is from, or knows, the school of a speaker here.' : 'This judge is already in another room this round.'}</p>}
+              <label><span>Judge</span><select aria-label={`Judge for ${eventName(section.eventId)} ${section.label}`} value={section.judgeId ?? ''} onChange={event => store.assignJudge(section.id, event.target.value || null)}><option value="">Needs a judge</option>{judgePool.map(judge => <option key={judge.id} value={judge.id}>{judge.name}{judge.clean ? ' · clean' : judge.school ? ` · ${judge.school}` : judge.hired ? ' · hired' : ''}{availableForRound(judge, section.round) ? '' : ' · not available this round'}</option>)}</select></label></header>
+            {flagged && <p className="section-flag"><Icon name="warning" size={14}/> {!section.judgeId ? 'No judge is free for this room. Pick one or add judges.' : conflict(section) ? 'This judge is from, or knows, the school of a speaker here.' : unavailable(section) ? `This judge said they can’t judge Round ${section.round}.` : 'This judge is already in another room this round.'}</p>}
             <AccessSectionFlag section={section}/>
             <ol>{section.entryIds.map(id => { const entry = entries.find(item => item.id === id); const load = entryLoad(entries, entry?.student ?? '', entry?.school ?? ''); return entry ? <li key={id}><span>{entry.student}</span><small>{entry.school}</small>{load > 1 && <em className="load-tag" title={loadLabel(load)}>{loadLabel(load)}</em>}</li> : null; })}</ol>
           </article>;

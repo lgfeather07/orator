@@ -81,4 +81,20 @@ test('buildSemis puts the semifinal room holding the student in an accessible ro
   assert.equal(holding.room, 'R2');
   assert.ok(semis.filter(s => s !== holding).every(s => s.room !== 'R2'));
 });
+test('judges only get rooms in the rounds they offered', () => {
+  const limited = judges.map((j, i) => i < 4 ? { ...j, rounds: [1] } : i < 6 ? { ...j, rounds: [2, 3] } : j);
+  const sections = buildSchedule(base, entries, limited);
+  for (const s of sections) {
+    const judge = limited.find(j => j.id === s.judgeId);
+    if (judge?.rounds) assert.ok(judge.rounds.includes(s.round), `${judge.id} judged round ${s.round}`);
+  }
+  assert.ok(sections.some(s => s.round === 1 && ['j0', 'j1', 'j2', 'j3'].includes(s.judgeId)), 'round-1-only judges are still used in round 1');
+});
+
+test('a judge who can’t stay for finals is left off the final panel', () => {
+  const finalists = entries.filter(e => e.eventId === 'info').slice(0, 6).map(e => e.id);
+  const noFinals = judges.map(j => ({ ...j, finals: false }));
+  const panel = buildFinal({ ...base, finalJudges: 3 }, 'info:varsity', finalists, entries, [...noFinals, { id: 'stay', name: 'Stay', school: '' }], []);
+  assert.deepEqual(panel.map(s => s.judgeId), ['stay', null, null]);
+});
 console.log(`${passed} tests passed`);

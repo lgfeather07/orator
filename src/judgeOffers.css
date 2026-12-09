@@ -1,0 +1,83 @@
+/* Judge offers, availability and the standing judging profile (JudgeOffers.tsx). */
+.jo-panel .panel-head { gap: 10px 14px; flex-wrap: wrap; }
+.jo-panel > .calendar-notice { margin: 0 18px 12px; }
+.jo-empty { margin: 0; padding: 18px; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.jo-link { padding: 0; color: var(--brand); background: none; border: 0; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.jo-nudge { margin: 0 18px 12px; padding: 10px 12px; display: flex; gap: 8px; align-items: flex-start; border: 1px dashed var(--border); border-radius: 10px; font-size: 12.5px; line-height: 1.45; }
+.jo-nudge svg { flex: none; margin-top: 2px; color: var(--brand); }
+
+/* Tournament list */
+.jo-list { margin: 0; padding: 0 18px 18px; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.jo-list > li { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.jo-list > li.open { border-color: var(--brand); }
+.jo-row { padding: 12px 14px; display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.jo-when { display: flex; flex-direction: column; gap: 2px; }
+.jo-when strong { font-family: var(--font-mono); font-size: 14px; }
+.jo-when small, .jo-what small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.jo-what { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jo-what strong { font-size: 14px; }
+.jo-what .jo-mine { color: var(--ink); font-weight: 600; }
+.jo-act { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.jo-act .jo-link { font-size: 12px; }
+
+/* Offer form */
+.jo-form { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--border); }
+.jo-form fieldset, .jo-panel fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.jo-form legend, .jo-panel legend { margin: 10px 0 8px; padding: 0; font-size: 12.5px; font-weight: 700; }
+.jo-panel legend small, .jo-panel label > span small { margin-left: 6px; color: var(--muted); font-weight: 500; }
+.jo-for > div, .jo-for { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.jo-for legend { grid-column: 1 / -1; }
+.jo-for label { padding: 10px 12px; display: flex; gap: 9px; align-items: flex-start; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.jo-for label.on { border-color: var(--brand); background: var(--brand-soft); }
+.jo-for label span { display: flex; flex-direction: column; gap: 2px; }
+.jo-for strong { font-size: 13px; }
+.jo-for small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.jo-for input, .jo-rounds input, .jo-events input { accent-color: var(--brand); }
+.jo-school, .jo-note, .jo-grid label, .jo-lookfor { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 700; }
+.jo-school input, .jo-note input, .jo-grid input, .jo-grid select, .jo-lookfor textarea { padding: 9px 11px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 9px; font: inherit; font-size: 13.5px; font-weight: 400; }
+.jo-school input { max-width: 340px; }
+.jo-rounds > div, .jo-events > div { display: flex; flex-wrap: wrap; gap: 7px; }
+.jo-rounds label, .jo-events label { padding: 6px 11px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px; cursor: pointer; }
+.jo-rounds label.on, .jo-events label.on { color: var(--brand); border-color: var(--brand); background: var(--brand-soft); }
+.jo-rounds > small { margin-top: 7px; display: block; color: var(--muted); font-size: 12px; }
+.jo-shared { margin: 0; display: flex; gap: 7px; align-items: flex-start; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.jo-shared svg { flex: none; margin-top: 2px; }
+.jo-shared strong { color: var(--ink); }
+.jo-form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+.jo-warn { color: var(--red); font-size: 12px; }
+.jo-form .sync-inline { margin: 0; }
+
+/* Profile */
+.jo-profile > .jo-grid, .jo-profile > fieldset, .jo-profile > .jo-lookfor { margin: 0 18px 14px; }
+.jo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.jo-lookfor textarea { min-height: 112px; resize: vertical; line-height: 1.5; }
+.jo-count { align-self: flex-end; color: var(--muted); font-size: 11.5px; font-weight: 500; }
+.jo-standing .known-add, .jo-panel .known-add { display: flex; gap: 8px; margin-top: 10px; }
+.jo-panel .known-add input { flex: 1; max-width: 300px; padding: 7px 10px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 13px; }
+.jo-panel .known-add button { padding: 7px 12px; color: var(--brand); background: var(--surface); border: 1px solid var(--brand); border-radius: 8px; font-weight: 700; cursor: pointer; }
+.jo-panel .known-add button:disabled { opacity: .55; cursor: default; }
+.jo-availability { margin-top: 0; }
+
+/* Director */
+.jo-offers { margin: 0; padding: 0 18px 16px; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.jo-offers > li { padding: 12px 14px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.jo-offers > li.declined { border-style: dashed; }
+.jo-offers > li > div > strong { font-size: 14px; }
+.jo-director .people-heading { margin: 4px 18px 8px; }
+.jo-details { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.jo-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.jo-exp, .jo-note-text { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.jo-note-text { color: var(--ink); font-style: italic; }
+.jo-paradigm summary { color: var(--brand); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.jo-paradigm p { margin: 6px 0 0; padding: 10px 12px; border-left: 3px solid var(--brand); background: var(--surface-2); border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.5; }
+.jo-hint { margin: 0 18px 16px; display: flex; gap: 7px; align-items: center; color: var(--muted); font-size: 12.5px; }
+.people-list .jo-details { margin-top: 4px; }
+
+@media (max-width: 700px) {
+  .jo-row { grid-template-columns: minmax(0, 1fr); }
+  .jo-act { flex-direction: row; align-items: center; justify-content: flex-start; flex-wrap: wrap; }
+  .jo-for, .jo-grid { grid-template-columns: minmax(0, 1fr); }
+  .jo-offers > li { grid-template-columns: auto minmax(0, 1fr); }
+  .jo-offers > li > .people-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .jo-list { padding: 0 12px 14px; }
+}

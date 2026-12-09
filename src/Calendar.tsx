@@ -107,7 +107,7 @@ function sample(id: string, name: string, host: string, city: string, weeks: num
   return { id, name, host, city, startDate, date: longDate(startDate), registrationDeadline: daysBefore(startDate, 4), notes: '', eventIds: ['info', 'persuasive', 'extemp', 'entertainment', 'poetry', 'serious', 'humorous'], maxEntries: 4, rounds: 3,
     status: weeks < 0 ? 'finished' : 'registration', entriesOpen: true, autoApproveCoaches: false, entryFee: 7, judgeFee: 75, schoolsRegistered: 0, ...extra };
 }
-function sampleTournaments(): PublicTournament[] {
+export function sampleTournaments(): PublicTournament[] {
   return [
     sample('sample-halden', 'Halden West Speech Classic', 'Halden West', 'Kearney', 1, { status: 'scheduled', entriesOpen: false, schoolsRegistered: 11, entryFee: 7.5, notes: 'The schedule is out. Coaches can see their rooms in Orator.' }),
     sample('sample-wrenfield', 'Wrenfield High Novice Classic', 'Wrenfield High', 'Lincoln', 2, { autoApproveCoaches: true, schoolsRegistered: 6, maxEntries: 3, notes: 'Novice and varsity divisions in every event. Concessions open all day; awards at about 4:30.' }),

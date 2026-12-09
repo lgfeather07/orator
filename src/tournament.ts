@@ -191,7 +191,27 @@ export type Entry = { id: string; student: string; school: string; eventId: stri
  * A judge. `clean` means they don't know any of the competitors, so they can judge anyone.
  * `knows` lists other schools whose students they know (a former team, their own kids' school), kept off like their own school.
  */
-export type Judge = { id: string; name: string; school: string; clean?: boolean; knows?: string[] };
+/**
+ * A judge in the pool. `rounds` lists the preliminary rounds they can judge (unset: every round), and
+ * `finals: false` means they can't stay for finals or semifinals. `hired` judges work for the host, not a school.
+ */
+export type Judge = { id: string; name: string; school: string; clean?: boolean; knows?: string[]; rounds?: number[] | null; finals?: boolean; hired?: boolean };
+/** Whether a judge said they can judge this preliminary round. */
+export const availableForRound = (judge: Judge, round: number) => !judge.rounds || judge.rounds.includes(round);
+/** Whether a judge can stay for elimination rounds (finals and semifinals). */
+export const availableForFinals = (judge: Judge) => judge.finals !== false;
+/** "Every round", "Rounds 1–2 and finals", "Round 3 only"… for a tournament with `rounds` preliminary rounds. */
+export function availabilityText(judge: Pick<Judge, 'rounds' | 'finals'>, rounds: number, hasFinals = true): string {
+  const all = Array.from({ length: rounds }, (_, i) => i + 1);
+  const list = (judge.rounds ?? all).filter(round => round >= 1 && round <= rounds).sort((a, b) => a - b);
+  const finals = hasFinals && judge.finals !== false;
+  if (list.length === rounds && (finals || !hasFinals)) return 'Every round';
+  const runs: string[] = [];
+  for (let i = 0; i < list.length; i++) { let j = i; while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++; runs.push(i === j ? `${list[i]}` : `${list[i]}–${list[j]}`); i = j; }
+  const prelims = list.length === 0 ? '' : list.length === rounds ? 'All preliminary rounds' : `${list.length === 1 ? 'Round' : 'Rounds'} ${runs.join(', ')}`;
+  if (!prelims) return finals ? 'Finals only' : 'No rounds';
+  return hasFinals ? `${prelims}${finals ? ' and finals' : ', no finals'}` : prelims;
+}
 /** True if this judge shouldn't hear a speaker from this school. A clean judge knows nobody, so can judge any room. */
 export const judgeConflict = (judge: Judge, school: string) => !judge.clean && ((judge.school !== '' && sameSchool(judge.school, school)) || (judge.knows ?? []).some(known => sameSchool(known, school)));
 
@@ -370,7 +390,7 @@ export function buildSchedule(tournament: Tournament, entries: Entry[], judges: 
         const start = (round * 3 + eventIndex * 5 + groupIndex) % Math.max(judges.length, 1);
         const candidates = [...judges.slice(start), ...judges.slice(0, start)];
         // Prefer a judge who hasn't already heard any of these speakers in an earlier round, so every speaker gets fresh ears.
-        const free = (candidate: Judge) => !busyJudges.has(candidate.id) && !ordered.some(entry => judgeConflict(candidate, entry.school));
+        const free = (candidate: Judge) => availableForRound(candidate, round) && !busyJudges.has(candidate.id) && !ordered.some(entry => judgeConflict(candidate, entry.school));
         const judge = candidates.find(candidate => free(candidate) && !ordered.some(entry => heard.get(candidate.id)?.has(entry.id))) ?? candidates.find(free);
         if (judge) ordered.forEach(entry => heard.set(judge.id, (heard.get(judge.id) ?? new Set<string>()).add(entry.id)));
         if (judge) busyJudges.add(judge.id);
@@ -446,7 +466,7 @@ export function buildFinal(tournament: Tournament, contest: string, finalistIds:
   const wantedElsewhere = (judge: Judge) => pendingContests.some(key => key !== contest && preferenceFor(preferences[judge.id], parseContest(key).eventId) === 'top' && !existing.some(section => !isFinal(section, tournament) && section.eventId === parseContest(key).eventId && section.judgeId === judge.id));
   const order = (judge: Judge) => { const prefs = preferences[judge.id]; const level = preferenceFor(prefs, eventId); const index = prefs?.findIndex(item => item.id === eventId) ?? -1; return levelRank[level] * 1000 + (level !== 'top' && wantedElsewhere(judge) ? 500 : 0) + (index >= 0 ? index : 50); };
   // Among equally keen judges, a clean judge (one who knows none of the competitors) goes first.
-  const free = judges.filter(judge => !busy.has(judge.id) && finalConflict(judge, contest, schools, existing, tournament) === '')
+  const free = judges.filter(judge => availableForFinals(judge) && !busy.has(judge.id) && finalConflict(judge, contest, schools, existing, tournament) === '')
     .map((judge, index) => ({ judge, score: order(judge) + (judge.clean ? 0 : 100) + (onAFinal.has(judge.id) ? 10000 : 0), index })).sort((a, b) => a.score - b.score || a.index - b.index).map(item => item.judge);
   const rooms = roomsFor(tournament);
   const room = finalRoom(tournament, rooms, rooms[(new Set(finalsAlready.map(section => section.room)).size) % rooms.length], existing.filter(section => section.round === round && isFinal(section, tournament)).map(section => section.room), needsAccessibleRoom(finalistIds, entries));
