@@ -3,6 +3,7 @@ import { createClient, type Session } from '@supabase/supabase-js';
 import { Badge, Button, Icon, Logo, type IconName } from './ui';
 import { BUSINESS } from './legal';
 import { watchedFetch } from './errorReporting';
+import { isConnectionProblem } from './connection';
 
 export type Role = 'student' | 'judge' | 'coach' | 'director';
 export const allRoles: Role[] = ['student', 'judge', 'coach', 'director'];
@@ -34,6 +35,24 @@ export const useAuth = () => useContext(AuthContext);
 const cleanRoles = (value: unknown): Role[] => Array.isArray(value) ? allRoles.filter(role => value.includes(role)) : [];
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map(part => part[0]).join('').slice(0, 2).toUpperCase() || '?';
 
+// The last signed-in profile, kept on this device so a judge stays signed in when the building's wifi drops.
+const PROFILE_CACHE = 'orator-profile';
+const OFFLINE_PREFIX = 'orator-offline:';
+function rememberProfile(profile: Profile | null) {
+  try {
+    if (profile) { localStorage.setItem(PROFILE_CACHE, JSON.stringify(profile)); return; }
+    localStorage.removeItem(PROFILE_CACHE);
+    // Signing out also forgets the tournament copy kept for offline use (store.tsx).
+    Object.keys(localStorage).filter(item => item.startsWith(OFFLINE_PREFIX)).forEach(item => localStorage.removeItem(item));
+  } catch { /* storage off */ }
+}
+function rememberedProfile(userId?: string): Profile | null {
+  try {
+    const found = JSON.parse(localStorage.getItem(PROFILE_CACHE) ?? 'null') as Profile | null;
+    return found && typeof found.id === 'string' && Array.isArray(found.roles) && (!userId || found.id === userId) ? found : null;
+  } catch { return null; }
+}
+
 async function loadProfile(session: Session): Promise<Profile> {
   const user = session.user;
   const meta = user.user_metadata ?? {};
@@ -41,7 +60,9 @@ async function loadProfile(session: Session): Promise<Profile> {
   let school: string = meta.school || '';
   let roles = cleanRoles(meta.roles);
   // The profiles table is the source of truth once supabase/schema.sql has been run.
-  const { data } = await supabase!.from('profiles').select('full_name, school, roles').eq('id', user.id).maybeSingle();
+  const { data, error } = await supabase!.from('profiles').select('full_name, school, roles').eq('id', user.id).maybeSingle();
+  // Offline: the copy from this device's last sign-in beats guessing from the sign-up details.
+  if (error && isConnectionProblem(error)) { const kept = rememberedProfile(user.id); if (kept) return kept; }
   if (data) { name = data.full_name || name; school = data.school ?? school; roles = cleanRoles(data.roles); }
   return { id: user.id, name, email: user.email ?? '', school, roles: roles.length ? roles : ['student'], initials: initialsOf(name) };
 }
@@ -54,20 +75,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase) return;
     let active = true;
-    const apply = async (session: Session | null) => {
-      const next = session ? await loadProfile(session).catch(() => null) : null;
-      if (active) { setProfile(next); setLoading(false); }
+    const apply = async (session: Session | null, event?: string, error?: unknown) => {
+      let next: Profile | null;
+      if (session) next = await loadProfile(session).catch(caught => isConnectionProblem(caught) ? rememberedProfile(session.user.id) : null);
+      // No session because the token couldn't be refreshed without a connection: stay signed in on this device.
+      // Writes still need the server, and the outbox sends them once the connection (and a fresh token) is back.
+      else if (event !== 'SIGNED_OUT' && (isConnectionProblem(error) || (typeof navigator !== 'undefined' && navigator.onLine === false))) next = rememberedProfile();
+      else next = null;
+      if (!active) return;
+      if (next) rememberProfile(next); else if (event === 'SIGNED_OUT' || !isConnectionProblem(error)) rememberProfile(null);
+      setProfile(next); setLoading(false);
     };
-    supabase.auth.getSession().then(({ data }) => apply(data.session));
+    supabase.auth.getSession().then(({ data, error }) => apply(data.session, undefined, error)).catch(caught => apply(null, undefined, caught));
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+      // A missing session is only a sign-out when Supabase says so; getSession above settles the first load,
+      // and an offline start reports no session without meaning the judge signed out.
+      if (!session && event !== 'SIGNED_OUT') return;
       // Defer so we never call back into Supabase from inside its own auth callback.
-      setTimeout(() => apply(session), 0);
+      setTimeout(() => apply(session, event), 0);
     });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, []);
 
-  const signOut = async () => { await supabase?.auth.signOut(); setProfile(null); };
+  const signOut = async () => { await supabase?.auth.signOut(); rememberProfile(null); setProfile(null); };
   const reloadProfile = async () => { const { data } = await supabase!.auth.getSession(); if (data.session) setProfile(await loadProfile(data.session)); };
   return <AuthContext.Provider value={{ loading, profile, recovering, finishRecovery: () => setRecovering(false), signOut, reloadProfile }}>{children}</AuthContext.Provider>;
 }

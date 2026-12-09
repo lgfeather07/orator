@@ -270,10 +270,11 @@ export function JudgeBallot({ room, onSubmitted, open: openMode }: { room?: Ball
         speakers.forEach(item => setSpeakerPresence(item.code, undefined));
       }
       setLoadState('ready');
-    }).catch(() => {
+    }).catch(caught => {
       if (!active) return;
-      // No connection: carry on from this device's copy if there is one.
+      // No connection: carry on from this device's copy if there is one, or start a fresh ballot on this device.
       if (local) { restore(local); dirty.current = local.unsynced; setSaveState('offline'); setLoadState('ready'); }
+      else if (isConnectionProblem(caught)) { setSaveState('offline'); setLoadState('ready'); }
       else setLoadState('failed');
     });
     return () => { active = false; };

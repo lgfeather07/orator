@@ -155,6 +155,9 @@ const pages: Record<LegalPage, { title: string; intro: string; body: ReactNode }
           <tbody>
             <tr><td><code>sb-…-auth-token</code></td><td>Keeps you signed in.</td><td>You sign out</td></tr>
             <tr><td><code>orator-register-tournament</code></td><td>Remembers the tournament you chose on the calendar while you sign in, so you land back on it.</td><td>You register, or two days pass</td></tr>
+            <tr><td><code>orator-profile</code>, <code>orator-offline:…</code></td><td>A copy of your account and your current tournament (schedule, rooms and speakers), so judges can open their rooms and ballots when the wifi is down.</td><td>You sign out</td></tr>
+            <tr><td><code>orator-ballot-draft:…</code>, <code>orator-ballot-outbox:…</code></td><td>Your ballots as you write them, and any submitted while offline, until the server has them.</td><td>The ballot is saved and submitted</td></tr>
+            <tr><td><code>orator-app-v1</code> (app storage)</td><td>Orator’s own pages, scripts and fonts, so the app opens without a connection. No personal data.</td><td>A newer version of Orator replaces it</td></tr>
             <tr><td><code>orator-demo-v5</code></td><td>Saves your changes to the demo so they survive a reload.</td><td>You reset the demo or clear site data</td></tr>
           </tbody>
         </table>
@@ -163,7 +166,7 @@ const pages: Record<LegalPage, { title: string; intro: string; body: ReactNode }
         <p>Each item is strictly necessary for something you chose to do, and neither is used for tracking, analytics or advertising. We don’t use analytics or advertising cookies, so there is nothing to opt in to. If that changes, we will ask for consent first.</p>
       </Section>
       <Section title="Removing it">
-        <p>Sign out to remove the sign-in token, use “Reset demo” on the director’s Details step, or clear this site’s data in your browser settings.</p>
+        <p>Sign out to remove the sign-in token and the offline copy of your tournament, use “Reset demo” on the director’s Details step, or clear this site’s data in your browser settings.</p>
       </Section>
     </>,
   },

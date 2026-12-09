@@ -54,15 +54,8 @@ export function pendingSubmissions(): { id: string; pending: Pending }[] {
   return found.sort((a, b) => a.pending.at - b.pending.at);
 }
 
-/**
- * Is this a lost connection rather than the server saying no? A refusal (a missing time, ranks with gaps) must be
- * shown to the judge to fix, not retried forever.
- */
-export function isConnectionProblem(error: unknown): boolean {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
-  const text = error instanceof Error ? `${error.name} ${error.message}` : String(error ?? '');
-  return /failed to fetch|fetch failed|networkerror|network request failed|load failed|err_internet|err_network|timed? ?out|typeerror: fetch/i.test(text);
-}
+export { isConnectionProblem } from './connection';
+import { isConnectionProblem } from './connection';
 
 let flushing: Promise<number> | null = null;
 /**

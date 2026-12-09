@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from './auth';
 import * as api from './tournamentApi';
 import { listTournamentResults } from './ballotApi';
@@ -19,6 +19,17 @@ import * as dropsApi from './dropsApi';
 import { applyAccess, withRequest, type AccessRequest } from './accessibility';
 import { listAccessRequests, saveAccessRequest } from './accessApi';
 import { setErrorContext } from './errorReporting';
+import { isConnectionProblem } from './connection';
+
+/**
+ * A copy of the signed-in user's tournament, kept on this device so judges can still open their rooms and
+ * ballots when the building's wifi drops. Auth clears these on sign-out (auth.tsx, OFFLINE_PREFIX).
+ */
+type OfflineCopy = { at: number; tournaments: TournamentRow[]; mine: Member[]; activeId: string | null; entries: Entry[]; sections: Section[]; members: Member[]; updates: ScheduleChange[]; coachJudges: CoachJudge[] };
+const offlineKey = (userId: string) => `orator-offline:${userId}`;
+function keepOfflineCopy(userId: string, copy: OfflineCopy) { try { localStorage.setItem(offlineKey(userId), JSON.stringify(copy)); } catch { /* storage full or off */ } }
+function readOfflineCopy(userId: string): OfflineCopy | null { try { const found = JSON.parse(localStorage.getItem(offlineKey(userId)) ?? 'null') as OfflineCopy | null; return found && Array.isArray(found.sections) ? found : null; } catch { return null; } }
+const offlineNote = (at: number) => `You’re offline. Showing your tournament as of ${new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Ballots save on this device and send when you’re back online.`;
 
 export type Presence = 'present' | 'absent';
 
@@ -274,6 +285,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [liveAccess, setLiveAccess] = useState<AccessRequest[]>([]);
   const report = (caught: unknown) => setSyncError(caught instanceof Error ? caught.message : 'Something went wrong. Try again.');
 
+  // Which user's tournament is on screen, so an offline copy never replaces fresher data.
+  const loadedFor = useRef('');
   const refresh = useCallback(async () => {
     if (!userId) return;
     try {
@@ -298,18 +311,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setLiveCoachJudges(await listCoachJudges(active.id).catch(() => []));
         setLiveDrops(await dropsApi.listDrops(active.id).catch(() => []));
         setLiveAccess(await listAccessRequests(active.id).catch(() => []));
+        const ownIds = new Set([active.id, ...mine.map(member => member.tournamentId)]);
+        keepOfflineCopy(userId, { at: Date.now(), tournaments: all.filter(item => ownIds.has(item.id) || item.directorId === userId), mine, activeId: active.id, entries: entryRows, sections: sectionRows, members: memberRows, updates: await api.listUpdates(active.id).catch(() => []), coachJudges: await listCoachJudges(active.id).catch(() => []) });
       } else { setLiveEntries([]); setLiveSections([]); setMembers([]); setLiveResults([]); setLiveUpdates([]); setLiveIssues([]); setLiveCoachJudges([]); setLiveDrops([]); setLiveAccess([]); }
+      setSyncError(current => current.startsWith('You’re offline') ? '' : current);
+      loadedFor.current = userId;
       setLiveState('ready');
-    } catch (caught) { report(caught); setLiveState(state => state === 'ready' ? 'ready' : 'failed'); }
+    } catch (caught) {
+      // No connection: carry on from this device's last copy, so judges can still reach their rooms and ballots.
+      const copy = isConnectionProblem(caught) ? readOfflineCopy(userId) : null;
+      if (copy) {
+        // Already showing live data: keep it rather than step back to the older copy.
+        if (!loadedFor.current || loadedFor.current !== userId) {
+          setTournaments(copy.tournaments); setMyMemberships(copy.mine); setTournamentId(copy.activeId);
+          setLiveEntries(copy.entries); setLiveSections(copy.sections); setMembers(copy.members); setLiveUpdates(copy.updates); setLiveCoachJudges(copy.coachJudges);
+          loadedFor.current = userId;
+        }
+        setLiveState('ready');
+        setSyncError(offlineNote(copy.at));
+        return;
+      }
+      if (isConnectionProblem(caught)) setSyncError('You’re offline, and this device has no saved copy of your tournament yet. Reconnect to load it.');
+      else report(caught);
+      setLiveState(state => state === 'ready' ? 'ready' : 'failed');
+    }
   }, [userId]);
 
   useEffect(() => {
-    if (!userId) { setLiveState('idle'); setTournamentId(null); setTournaments([]); setMyMemberships([]); setMembers([]); setLiveEntries([]); setLiveSections([]); return; }
+    if (!userId) { loadedFor.current = ''; setLiveState('idle'); setTournamentId(null); setTournaments([]); setMyMemberships([]); setMembers([]); setLiveEntries([]); setLiveSections([]); return; }
     setLiveState('loading'); refresh();
     // Other people change this data too, so look again whenever the user comes back to the tab.
     const onFocus = () => { refresh(); };
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    window.addEventListener('focus', onFocus); window.addEventListener('online', onFocus);
+    return () => { window.removeEventListener('focus', onFocus); window.removeEventListener('online', onFocus); };
   }, [userId, refresh]);
 
   // Error reports name the tournament; only signed-in reports are sent to the database.

@@ -62,8 +62,19 @@ export async function saveBallot(key: BallotKey, id: string | null, eventId: str
     if (error) fail(error.message);
   } else {
     const { data, error } = await db.from('ballots').insert({ ...key, event_id: eventId, class_a: classA, ...(link ? { tournament_id: link.tournamentId, section_id: link.sectionId } : {}) }).select('id').single();
-    if (error) fail(/row-level security/i.test(error.message) ? 'Only accounts with the Judge role can save a ballot.' : error.message);
-    ballotId = data!.id as string;
+    if (error?.code === '23505') {
+      // This judge already has a ballot for the room (one started offline on this device while another copy
+      // reached the server): carry on with that one. Finals put several judges in one room, so match the judge too.
+      const judgeId = (await db.auth.getSession()).data.session?.user.id ?? '';
+      const { data: found, error: lookup } = await db.from('ballots').select('id').match({ ...key, judge_id: judgeId }).maybeSingle();
+      if (lookup || !found) fail(lookup?.message ?? error.message);
+      ballotId = found!.id as string;
+      const { error: update } = await db.from('ballots').update({ event_id: eventId, class_a: classA }).eq('id', ballotId);
+      if (update) fail(update.message);
+    } else {
+      if (error) fail(/row-level security/i.test(error.message) ? 'Only accounts with the Judge role can save a ballot.' : error.message);
+      ballotId = data!.id as string;
+    }
   }
   const rows = (withFocus: boolean) => entries.map(entry => ({
     ballot_id: ballotId, speaker_code: entry.code, speaker_name: entry.name, school: entry.school, present: entry.present, rank: entry.rank,

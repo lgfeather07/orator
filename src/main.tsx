@@ -14,6 +14,11 @@ import './polish.css'
 
 installPageErrorHandlers()
 
+// Store the app on the device so judges can still open it when the wifi is down (public/sw.js).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined) })
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

@@ -152,6 +152,15 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   check(/found judging on Orator easier/.test(await page.locator('.fb-stat').innerText()) && await page.locator('.fb-bar').count() === 5, 'the judge feedback page totals the first question');
   await axe('judge feedback page', 'main');
 
+  // Offline: once Orator has been opened, it opens again with no connection.
+  await page.goto(SITE); await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready.then(() => true));
+  await page.reload(); await page.waitForTimeout(500); // let the now-active service worker store the fonts and images too
+  await page.context().setOffline(true);
+  // A query string makes this a real page load; a change to the # part alone would not reload anything.
+  await page.goto(SITE + '?offline=1#/results').catch(() => {}); await page.waitForTimeout(800);
+  check(/Tournament results/.test(await page.locator('main').innerText().catch(() => '')), 'Orator opens with no connection after a first visit');
+  await page.context().setOffline(false);
+
   // Public pages.
   await page.goto(SITE + '#/results'); await page.waitForTimeout(800);
   check(await page.locator('main').innerText().then(text => /Tournament results/.test(text)), 'public results open without an account');
