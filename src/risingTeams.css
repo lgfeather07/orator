@@ -1,0 +1,30 @@
+/* Rising Team plans (RisingTeams.tsx). */
+.rt-card { margin-top: 16px; }
+.rt-card .eyebrow { display: block; margin-bottom: 4px; }
+.rt-status { margin: 0 18px 12px; padding: 10px 12px; display: flex; gap: 8px; align-items: flex-start; border-radius: 10px; font-size: 13px; line-height: 1.45; background: var(--surface-2); border: 1px solid var(--border); }
+.rt-status svg { flex: none; margin-top: 2px; }
+.rt-status.approved { border-color: var(--green); }
+.rt-status.approved svg { color: var(--green); }
+.rt-choices { padding: 0 18px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rt-choices > div { padding: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.rt-choices h3 { margin: 0; font-size: 15px; }
+.rt-choices p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; flex: 1; }
+.rt-form, .rt-sponsor { margin: 0 18px 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--brand); border-radius: 12px; }
+.rt-sponsor p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.rt-small { margin: 0; color: var(--muted); font-size: 12.5px; }
+.rt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rt-grid label, .rt-need { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 700; }
+.rt-grid small { color: var(--muted); font-weight: 500; }
+.rt-grid input, .rt-need textarea { padding: 9px 11px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 9px; font: inherit; font-size: 13.5px; font-weight: 400; }
+.rt-need textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
+.rt-need > small { align-self: flex-end; color: var(--muted); font-weight: 500; }
+.rt-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rt-form .sync-inline { margin: 0; }
+@media (max-width: 700px) {
+  .rt-choices, .rt-grid { grid-template-columns: minmax(0, 1fr); }
+  .rt-choices { padding: 0 12px 14px; }
+  .rt-form, .rt-sponsor, .rt-status { margin-left: 12px; margin-right: 12px; }
+}
+
+/* On narrow screens the season badge goes under the heading instead of squeezing it. */
+@media (max-width: 640px) { .rt-card .panel-head { flex-direction: column; align-items: flex-start; } }

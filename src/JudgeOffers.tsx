@@ -12,6 +12,7 @@ import {
   type DirectorOffer, type Experience, type JudgeParadigm, type JudgeProfile, type Offer,
 } from './judgeProfile';
 import './judgeOffers.css';
+import { judgeGuideHref } from './JudgeGuide';
 
 /**
  * Judges offer themselves for tournaments, keep a standing judging profile, and say which rounds they can
@@ -177,6 +178,7 @@ export function OfferBoard({ onProfile }: { onProfile: () => void }) {
     <div className="panel-head"><div><h2 id="jo-board-title">Offer to judge</h2><p>Upcoming tournaments on Orator. Offer to judge for a school or as a hired judge, and say which rounds you can make. The director approves each offer.</p></div>
       <Badge tone={sent.length ? 'info' : 'neutral'} icon="send">{sent.length ? `${sent.length} ${sent.length === 1 ? 'offer' : 'offers'} sent` : 'No offers yet'}</Badge></div>
     {!store.live && <p className="calendar-notice" role="note"><Icon name="info" size={15}/><span><strong>Demo tournaments.</strong> Offers you make here stay in this browser. With accounts connected, the director of each tournament sees your offer on their People tab.</span></p>}
+    <p className="jo-nudge"><Icon name="info" size={15}/><span>New to judging, or to an event? <a className="jo-link" href={judgeGuideHref()}>Read the two-minute judge guide</a> before your first round.</span></p>
     {!profileStarted(profile) && <p className="jo-nudge"><Icon name="sparkle" size={15}/><span>Directors pick judges faster when they can see your experience and what you look for. <button type="button" className="jo-link" onClick={onProfile}>Fill in your judging profile</button></span></p>}
     {state === 'loading' ? <p className="jo-empty"><span className="spinner"/> Loading tournaments…</p>
       : state === 'error' ? <p className="sync-inline" role="alert"><Icon name="warning" size={14}/> {error}</p>

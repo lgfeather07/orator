@@ -113,6 +113,22 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   await role('Coach'); await coachTab('Practice calendar');
   check(/Maya Rodriguez/.test(await page.locator('.pc-slot', { hasText: 'Smoke Room' }).innerText()), 'the coach sees who signed up');
 
+  // Coach: a week of practice builds itself from a student's goals; a Rising Team application.
+  await coachTab('Practice goals'); await page.waitForSelector('.pp-panel');
+  check(await page.locator('.pp-days-list > li').count() > 0 && await page.locator('.pp-item.pp-warmup').count() > 0, 'a practice plan builds itself from the practice goals');
+  await page.locator('.pp-days label', { hasText: 'Tue' }).click(); await page.waitForTimeout(200);
+  await axe('practice plan', '.pp-panel');
+  await coachTab('Student growth'); await page.waitForSelector('.rt-choices');
+  await page.locator('.rt-choices').getByRole('button', { name: 'Apply' }).click();
+  await page.getByLabel('Students on your team').fill('14');
+  await page.getByLabel('Tell us about your team').fill('We are a first-year rural team with no activity budget this season.');
+  await axe('rising team application', '.rt-form');
+  await page.getByRole('button', { name: 'Send application' }).click();
+  check(/was sent/.test(await page.locator('.rt-status').innerText()), 'a coach applies for a sponsored Rising Team plan');
+  await role('Student'); await page.getByRole('button', { name: 'Practice goals', exact: true }).click(); await page.waitForSelector('.pp-panel');
+  check(/My practice plan/.test(await page.locator('.pp-panel h2').innerText()), 'students see their own practice plan');
+  await role('Coach');
+
   // Judges offer themselves; the director accepts, and the schedule keeps to their rounds.
   await role('Judge'); await page.locator('.role-tabs button', { hasText: 'Judging profile' }).click();
   await page.waitForSelector('.jo-profile'); await axe('judging profile', '.jo-profile');
@@ -167,6 +183,12 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   await axe('public results', 'main');
   await page.goto(SITE + '#/calendar'); await page.waitForTimeout(800);
   await axe('public calendar', 'main');
+  await page.goto(SITE + '#/judge-guide'); await page.waitForSelector('.jg-qr img');
+  check(await page.locator('.jg-event-list a').count() === 12, 'the judge guide lists every event');
+  await axe('judge guide', 'main');
+  await page.goto(SITE + '#/judge-guide/info'); await page.waitForTimeout(600);
+  check(/Informative/.test(await page.locator('main h1').innerText()) && /10:00/.test(await page.locator('main').innerText()), 'the judge guide explains one event, time limit and all');
+  await axe('judge guide event', 'main');
 
   // Phone: nothing scrolls sideways, and an opened ballot comes into view.
   const { devices } = require('playwright');
@@ -190,6 +212,7 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   check(navBox[0] <= navBox[1] + 1, `phone: the ballot's Next / Submit bar stays on screen (bottom ${navBox[0]}px of ${navBox[1]}px)`);
   await sideways('ballot');
   await phone.goto(SITE + '#/results'); await phone.waitForTimeout(600); await sideways('public results');
+  await phone.goto(SITE + '#/judge-guide/duo'); await phone.waitForTimeout(600); await sideways('judge guide');
 
   check(errors.length === 0, `no page errors${errors.length ? ` → ${errors.join(' | ')}` : ''}`);
   await browser.close();

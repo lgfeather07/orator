@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Badge, Button, Icon } from './ui';
 import { supabase } from './auth';
 import { useStore } from './store';
+import { RisingTeams } from './RisingTeams';
 
 /** What the coach plan costs a school for one season. */
 export const COACH_PLAN_PRICE = 99;
 
-export type Plan = { kind: 'trial' | 'paid'; endsAt: string } | null;
+export type Plan = { kind: 'trial' | 'paid' | 'sponsored'; endsAt: string } | null;
 type Loaded = { plan: Plan; trialUsed: boolean; error: string };
 
 const escape = (text: string) => text.trim().replace(/[\\%_]/g, match => `\\${match}`);
@@ -16,9 +17,10 @@ async function loadPlan(school: string): Promise<Loaded> {
   if (!supabase) return { plan: null, trialUsed: false, error: '' };
   const { data, error } = await supabase.from('coach_plans').select('kind, ends_at').ilike('school', escape(school)).order('ends_at', { ascending: false });
   if (error) return { plan: null, trialUsed: false, error: /coach_plans/.test(error.message) ? 'The coach plan needs the latest database update (supabase/all_in_one.sql).' : error.message };
-  const rows = (data ?? []) as { kind: 'trial' | 'paid'; ends_at: string }[];
+  const rows = (data ?? []) as { kind: 'trial' | 'paid' | 'sponsored'; ends_at: string }[];
   const now = Date.now();
-  const current = rows.filter(row => Date.parse(row.ends_at) > now).sort((a, b) => (a.kind === 'paid' ? -1 : 1) - (b.kind === 'paid' ? -1 : 1))[0];
+  // A paid or sponsored plan wins over a trial that is still running.
+  const current = rows.filter(row => Date.parse(row.ends_at) > now).sort((a, b) => (a.kind === 'trial' ? 1 : -1) - (b.kind === 'trial' ? 1 : -1))[0];
   return { plan: current ? { kind: current.kind, endsAt: current.ends_at } : null, trialUsed: rows.some(row => row.kind === 'trial'), error: '' };
 }
 
@@ -59,10 +61,17 @@ export function PlanGate({ school, role, feature, children }: { school: string; 
   if (!live) return <>{children}</>;
   if (loading) return <section className="panel plan-card"><p className="plan-note">Checking your school’s plan…</p></section>;
   if (plan) return <>
+    {plan.kind === 'sponsored' && <p className="plan-trial" role="status"><Icon name="sparkle" size={14}/> <span>Rising Team plan for {school}, sponsored until {day(plan.endsAt)}. Welcome to the coach plan!</span></p>}
     {plan.kind === 'trial' && <p className="plan-trial" role="status"><Icon name="clock" size={14}/> <span>Free trial of the coach plan: {daysLeft(plan.endsAt)} {daysLeft(plan.endsAt) === 1 ? 'day' : 'days'} left (until {day(plan.endsAt)}).{role === 'coach' ? ` Keep it for $${COACH_PLAN_PRICE} for the season.` : ''}</span></p>}
     {children}
   </>;
   return <PlanOffer school={school} role={role} feature={feature} trialUsed={trialUsed} error={error} refresh={refresh}/>;
+}
+
+/** Under a coach's growth page once the school has a plan: the Rising Team card, so they can sponsor a team. */
+export function RisingTeamsWithPlan({ school }: { school: string }) {
+  const { plan, loading } = usePlan(school);
+  return plan && !loading ? <RisingTeams school={school}/> : null;
 }
 
 /**
@@ -79,7 +88,7 @@ function PlanOffer({ school, role, feature, trialUsed, error, refresh }: { schoo
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
   const start = async () => { setBusy(true); setFailed(''); try { await startTrial(school); refresh(); } catch (caught) { setFailed(caught instanceof Error ? caught.message : 'Couldn’t start the trial.'); } finally { setBusy(false); } };
-  return <section className="panel plan-card" aria-labelledby="plan-title">
+  return <><section className="panel plan-card" aria-labelledby="plan-title">
     <div className="panel-head"><div><span className="eyebrow">Coach plan · ${COACH_PLAN_PRICE} per school, per season</span><h2 id="plan-title">{feature} is part of the coach plan</h2>
       <p>{role === 'coach' ? `Everything for each tournament stays free: entries, judges, ballots and results. The plan adds season-long coaching tools for ${school}.` : `Your coach can add the plan for ${school}. Your ballots from each tournament stay free.`}</p></div>
       <Badge tone="info" icon="sparkle">{trialUsed ? 'Trial used' : '30-day free trial'}</Badge></div>
@@ -89,5 +98,5 @@ function PlanOffer({ school, role, feature, trialUsed, error, refresh }: { schoo
       {!trialUsed && <Button icon="sparkle" disabled={busy} onClick={start}>{busy ? 'Starting…' : 'Start the free 30-day trial'}</Button>}
       <p className="plan-note">{trialUsed ? 'Your free trial has ended. ' : 'No card needed for the trial. '}To buy the plan for ${COACH_PLAN_PRICE}, card checkout is coming soon. Until then your school can pay by check or purchase order: use the contact address at the bottom of this page.</p>
     </div> : <p className="plan-note">Ask your coach to start the free trial from their Student growth tab.</p>}
-  </section>;
+  </section>{role === 'coach' && <RisingTeams school={school}/>}</>;
 }

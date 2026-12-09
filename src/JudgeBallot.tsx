@@ -6,6 +6,7 @@ import { entryLoadByName, loadLabel } from './tournament';
 import { ballotEvents, MARK_MAX, RATING_BANDS, RATING_MIN, TIME_GRACE_SECONDS, type BallotEvent } from './ballots';
 import { useAuth } from './auth';
 import { loadBallot, saveBallot, type BallotKey, type EntryInput } from './ballotApi';
+import { judgeGuideHref } from './JudgeGuide';
 import { clearDraft, isConnectionProblem, localKey, outboxRefusal, queueSubmit, readDraft, readPending, useBallotOutbox, useOnline, writeDraft, type LocalDraft } from './offlineBallots';
 import { ballotRoundLabel } from './semis';
 
@@ -370,7 +371,7 @@ export function JudgeBallot({ room, onSubmitted, open: openMode }: { room?: Ball
   return <div className="jb">
     {remote && (queued || saveState === 'offline' || !online) && <div className="jb-offline-banner"><Icon name="clock" size={18}/><span><strong>{queued ? 'Your ballot is submitted on this laptop.' : 'No internet right now. Keep judging.'}</strong> {queued ? 'It sends to the tab room by itself as soon as the connection is back. You can open your next room.' : 'Everything you enter is saved on this laptop and syncs when the connection returns. If the laptop itself fails, finish on a paper ballot and give it to the tab room.'}</span></div>}
     <div className="jb-top">
-      <div><span className="jb-badges"><Badge tone="info">{ballotRoundLabel(room, ballotKey.round)}</Badge><Badge tone="success" icon="check">NSAA ballot format</Badge></span><strong>{room ? event.name : `Varsity ${event.name}`}</strong><span>{[ballotKey.room, room ? room.time : '9:30 AM', `${speakers.length} ${speakers.length === 1 ? 'speaker' : 'speakers'}`, limitText(event, classA)].filter(Boolean).join(' · ')}</span></div>
+      <div><span className="jb-badges"><Badge tone="info">{ballotRoundLabel(room, ballotKey.round)}</Badge><Badge tone="success" icon="check">NSAA ballot format</Badge></span><strong>{room ? event.name : `Varsity ${event.name}`}</strong><span>{[ballotKey.room, room ? room.time : '9:30 AM', `${speakers.length} ${speakers.length === 1 ? 'speaker' : 'speakers'}`, limitText(event, classA)].filter(Boolean).join(' · ')}</span><a className="jg-link" href={judgeGuideHref(event.id)} target="_blank" rel="noopener">How to judge {event.name}</a></div>
       <div className="jb-selects">{event.time.classAMax && <label><span>School class</span><select aria-label="School class" value={classA ? 'a' : 'other'} onChange={change => { dirty.current = true; setClassA(change.target.value === 'a'); }}><option value="other">Classes B–D · {clock(event.time.max)}</option><option value="a">Class A · {clock(event.time.classAMax)}</option></select></label>}
       {!room && <label><span>Event</span><select aria-label="Event" value={eventId} onChange={change => { dirty.current = true; setEventId(change.target.value); setOpen([0]); }}>{ballotEvents.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}</div>
     </div>

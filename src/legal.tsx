@@ -68,6 +68,7 @@ const pages: Record<LegalPage, { title: string; intro: string; body: ReactNode }
           <li><strong>Tournament information:</strong> entries (student names, schools and events), schedules, judge assignments, judges’ event preferences, and ballots (ranks, ratings, times, section marks, comments and reasons for decision).</li>
           <li><strong>Private judge notes:</strong> notes a judge writes to remember speakers. Only that judge can read them.</li>
           <li><strong>Issue reports:</strong> what you report and where. Please don’t include medical details; staff will follow up in person.</li>
+          <li><strong>Rising Team applications:</strong> if a coach applies for a sponsored coach plan, the school, the coach’s name, team size, an optional free or reduced lunch percentage, and what they tell us about their team. Only the Orator team reads these, and we never publish which schools sponsor or receive a plan.</li>
           <li><strong>Payments:</strong> Orator does not collect or store card numbers. Payments are currently simulated; real payments will be handled by a payment processor.</li>
           <li><strong>Technical data:</strong> our hosting and database providers keep standard server logs, such as IP address and browser type, to run and secure the service.</li>
         </ul>
@@ -158,6 +159,7 @@ const pages: Record<LegalPage, { title: string; intro: string; body: ReactNode }
             <tr><td><code>orator-profile</code>, <code>orator-offline:…</code></td><td>A copy of your account and your current tournament (schedule, rooms and speakers), so judges can open their rooms and ballots when the wifi is down.</td><td>You sign out</td></tr>
             <tr><td><code>orator-ballot-draft:…</code>, <code>orator-ballot-outbox:…</code></td><td>Your ballots as you write them, and any submitted while offline, until the server has them.</td><td>The ballot is saved and submitted</td></tr>
             <tr><td><code>orator-app-v1</code> (app storage)</td><td>Orator’s own pages, scripts and fonts, so the app opens without a connection. No personal data.</td><td>A newer version of Orator replaces it</td></tr>
+            <tr><td><code>orator-practice-plan:…</code></td><td>The practice days and check marks you pick on a practice plan.</td><td>You clear site data</td></tr>
             <tr><td><code>orator-demo-v5</code></td><td>Saves your changes to the demo so they survive a reload.</td><td>You reset the demo or clear site data</td></tr>
           </tbody>
         </table>

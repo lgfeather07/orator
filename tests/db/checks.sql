@@ -90,6 +90,22 @@ select pg_temp.check((select count(*) from coach_plans) = 1, 'a student sees the
 select pg_temp.as_user('other');
 select pg_temp.check((select count(*) from coach_plans) = 0, 'another school cannot see Cedar''s plan');
 
+-- ── Rising Team plans (rising_teams.sql)
+select pg_temp.as_user('coach');
+insert into rising_team_requests (school, coach_name, team_size, need) values ('Cedar', 'Casey Coach', 12, 'We are a small rural team with no activity budget this year.');
+select pg_temp.check((select status from rising_team_requests where school = 'Cedar') = 'pending', 'a coach can apply for a Rising Team plan for their school');
+select pg_temp.check(pg_temp.refused($q$insert into rising_team_requests (school, coach_name, team_size, need) values ('Cedar', 'Casey Coach', 12, 'A second application while one is still open.')$q$), 'one open application per school');
+select pg_temp.check(pg_temp.refused($q$insert into rising_team_requests (school, coach_name, team_size, need) values ('Halden', 'Casey Coach', 12, 'Applying for a school I do not coach at all.')$q$), 'a coach cannot apply for another school');
+select pg_temp.check(pg_temp.refused($q$insert into rising_team_requests (school, coach_name, team_size, need, status) values ('Cedar', 'Casey Coach', 12, 'Trying to approve my own application here.', 'approved')$q$), 'a coach cannot approve their own application');
+select pg_temp.check(pg_temp.refused($q$update rising_team_requests set status = 'approved'$q$), 'a coach cannot change an application''s status');
+select pg_temp.check(pg_temp.refused($q$insert into coach_plans (school, kind, ends_at) values ('Cedar', 'sponsored', '2099-01-01')$q$), 'a coach cannot give themselves a sponsored plan');
+select pg_temp.as_user('other');
+select pg_temp.check((select count(*) from rising_team_requests) = 0, 'another coach cannot see Cedar''s application');
+select pg_temp.check(pg_temp.refused('select * from rising_team_sponsors'), 'nobody signed in can read the sponsor list');
+set role anon;
+select pg_temp.check((select sponsored from rising_team_totals()) = 0, 'anyone can see how many teams are sponsored');
+set role authenticated;
+
 
 -- ── The coach plan, enforced by the database (plan_lock.sql)
 -- Ballots are fixtures here (triggers off): one submitted ballot at CI Invitational, one at a second

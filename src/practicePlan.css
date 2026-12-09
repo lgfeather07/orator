@@ -1,0 +1,40 @@
+/* Weekly practice plan (PracticePlan.tsx). */
+.pp-panel { margin-top: 16px; }
+.pp-empty { margin: 0; padding: 0 18px 18px; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.pp-controls { padding: 0 18px 14px; display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-end; }
+.pp-week { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.pp-week button { padding: 7px 12px; color: var(--ink); background: var(--surface); border: 0; font: inherit; font-size: 13px; cursor: pointer; }
+.pp-week button + button { border-left: 1px solid var(--border); }
+.pp-week button.on { color: var(--brand); background: var(--brand-soft); font-weight: 700; }
+.pp-days { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pp-days legend { margin-bottom: 6px; padding: 0; font-size: 12.5px; font-weight: 700; }
+.pp-days > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.pp-days label { padding: 5px 10px; display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px; cursor: pointer; }
+.pp-days label.on { color: var(--brand); border-color: var(--brand); background: var(--brand-soft); }
+.pp-days input, .pp-done input { accent-color: var(--brand); }
+.pp-length { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 700; }
+.pp-length select { padding: 7px 10px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 9px; font: inherit; font-size: 13px; font-weight: 400; }
+.pp-days-list { margin: 0; padding: 0 18px 14px; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.pp-days-list > li { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.pp-days-list > li.done { opacity: .72; }
+.pp-day-head { padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.pp-day-head > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-day-head strong { font-size: 14px; }
+.pp-day-head small { color: var(--muted); font-size: 12px; }
+.pp-done { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 700; cursor: pointer; flex: none; }
+.pp-days-list ul { margin: 0; padding: 4px 14px 10px; list-style: none; }
+.pp-item { padding: 8px 0; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: start; }
+.pp-item + .pp-item { border-top: 1px dashed var(--border); }
+.pp-item > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.pp-item strong { font-size: 13.5px; }
+.pp-item small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.pp-item .pp-for { color: var(--brand); font-weight: 600; }
+.pp-min { padding: 3px 0; text-align: center; font-family: var(--font-mono); font-size: 12px; border-radius: 6px; background: var(--surface-2); }
+.pp-run .pp-min { color: var(--brand); background: var(--brand-soft); }
+.pp-actions { padding: 0 18px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pp-note { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; }
+.pp-copied { margin: 0; padding: 0 18px 16px; color: var(--green); font-size: 12.5px; }
+@media (max-width: 700px) {
+  .pp-controls, .pp-days-list, .pp-actions { padding-left: 12px; padding-right: 12px; }
+  .pp-day-head { align-items: flex-start; }
+}

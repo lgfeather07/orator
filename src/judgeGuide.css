@@ -1,0 +1,62 @@
+/* Judge quick guide (JudgeGuide.tsx). */
+.jg-main { max-width: 820px; }
+.jg-main h1 { margin: 4px 0 8px; }
+.jg-lede { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.jg-back { display: inline-flex; gap: 6px; align-items: center; margin-bottom: 12px; color: var(--brand); font-size: 13px; font-weight: 700; text-decoration: none; }
+.jg-back svg { transform: rotate(180deg); }
+.jg-facts { margin: -6px 0 16px; display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 13px; }
+.jg-facts span { display: inline-flex; gap: 6px; align-items: center; }
+.jg-facts strong { color: var(--ink); }
+.jg-block { margin-bottom: 14px; padding: 16px 18px; }
+.jg-block h2, .jg-h2 { margin: 0 0 10px; font-size: 17px; }
+.jg-block p { margin: 0 0 8px; line-height: 1.55; font-size: 14px; }
+.jg-sub { color: var(--muted); font-size: 13px !important; }
+.jg-big { font-size: 16px !important; font-weight: 600; }
+.jg-basics, .jg-tips, .jg-criteria, .jg-dq { margin: 0 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.jg-basics li { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; line-height: 1.5; }
+.jg-basics svg { flex: none; margin-top: 3px; color: var(--green); }
+.jg-tips { counter-reset: tip; }
+.jg-tips li, .jg-criteria li { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 3px solid var(--brand-soft); }
+.jg-tips strong, .jg-criteria strong { font-size: 14px; }
+.jg-tips span, .jg-criteria span { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.jg-dq { padding-left: 18px; list-style: disc; gap: 5px; font-size: 13.5px; }
+.jg-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.jg-compare > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; }
+.jg-compare span { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.jg-compare p { margin: 6px 0 0; font-size: 14px; }
+.jg-good { background: var(--surface); border-color: var(--green) !important; }
+.jg-good span { color: var(--green); }
+.jg-weak { background: var(--surface-2); }
+.jg-weak span { color: var(--muted); }
+.jg-event-list { margin: 0 0 18px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.jg-event-list a { height: 100%; box-sizing: border-box; padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; color: var(--ink); text-decoration: none; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.jg-event-list a:hover, .jg-event-list a:focus-visible { border-color: var(--brand); }
+.jg-event-list strong { font-size: 14px; }
+.jg-event-list span { grid-column: 1; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.jg-event-list svg { grid-column: 2; grid-row: 1 / span 2; color: var(--brand); }
+.jg-qr { padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; }
+.jg-qr-text h2 { margin: 4px 0 6px; font-size: 17px; }
+.jg-qr-text p { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.jg-qr-card { margin: 0; padding: 14px; width: 210px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: #111; background: #fff; border: 1px solid var(--border); border-radius: 12px; }
+.jg-qr-card img { width: 180px; height: 180px; }
+.jg-qr-card figcaption { display: flex; flex-direction: column; gap: 2px; }
+.jg-qr-card strong { font-size: 15px; }
+.jg-qr-card span { font-size: 12.5px; }
+.jg-qr-card small { font-size: 10.5px; color: #444; word-break: break-all; }
+.jg-qr-wait { width: 180px; height: 180px; display: grid; place-items: center; font-size: 12px; color: #555; }
+/* Inline links into the guide from the ballot and the judge workspace. */
+.jg-link { display: inline-flex; gap: 5px; align-items: center; color: var(--brand); font-size: 12.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 700px) {
+  .jg-compare, .jg-event-list, .jg-qr { grid-template-columns: minmax(0, 1fr); }
+  .jg-qr-card { margin: 0 auto; }
+}
+@media print {
+  .jg-page * { visibility: hidden; }
+  .jg-page .jg-qr-card, .jg-page .jg-qr-card * { visibility: visible; }
+  .jg-page .jg-qr-card { position: absolute; top: 0; left: 0; width: 3.2in; border: 1px dashed #999; }
+  .jg-page .jg-qr-card img { width: 2.4in; height: 2.4in; }
+}
+/* "Judge guide" at the end of the judge workspace tabs: a link out, not a tab. */
+.role-tabs .role-tab-link { min-height: 42px; margin-left: auto; display: inline-flex; align-items: center; color: var(--brand); font-size: 13.5px; font-weight: 650; text-decoration: none; }
+.role-tabs .role-tab-link:hover { text-decoration: underline; }
+.jb-top .jg-link { margin-top: 4px; }

@@ -6,6 +6,7 @@ import { loadSeasonBallots, loadTeamBallots } from './ballotApi';
 import { pastBallots } from './PastBallots';
 import { sameSchool, type PracticeGoal } from './tournament';
 import { insightText, weakestSection } from './insight';
+import { PracticePlan } from './PracticePlan';
 export { insightText, weakestSection } from './insight';
 
 const eventName = (id: string) => ballotEvents.find(event => event.id === id)?.name ?? '';
@@ -70,6 +71,7 @@ export function CoachPractice({ school, students, initial = '', teamId }: { scho
     <section className="panel practice-main">
       <div className="panel-head"><div><h2>{student.name}’s practice goals</h2><p>{first} sees these on their own Practice tab and can tick them off.</p></div></div>
       <GoalList student={student.name} school={school} canEdit events={student.events} teamId={teamId}/>
+      <PracticePlan key={`${school}|${student.name}`} student={student.name} school={school} events={student.events} audience="coach"/>
     </section>
     <aside className="panel focus-panel practice-insight"><div className="panel-head"><div><h2>Coaching opportunity</h2><p>From {first}’s ballots{insight ? ` · ${insight.ballots} so far` : ''}</p></div><Icon name="sparkle"/></div>
       <div className="focus-content">{teamRows === null ? <p>Loading {first}’s ballots…</p> : insight ? <>
@@ -88,5 +90,6 @@ export function StudentPractice({ student, school }: { student: string; school: 
   return <section className="panel practice-main student-practice">
     <div className="panel-head"><div><h2>My practice goals</h2><p>Set by your coach at {school}. Tick one off when you’ve got it; your coach sees it too.</p></div><Badge tone={mine.length && mine.every(goal => goal.done) ? 'success' : 'info'} icon="sparkle">{mine.filter(goal => !goal.done).length} to work on</Badge></div>
     <GoalList student={student} school={school} canEdit={false}/>
+    <PracticePlan key={`${school}|${student}`} student={student} school={school} events={[...new Set(mine.map(goal => goal.eventId).filter(Boolean))]} audience="student"/>
   </section>;
 }

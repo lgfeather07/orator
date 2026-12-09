@@ -8,7 +8,7 @@
 create table if not exists public.coach_plans (
   id uuid primary key default gen_random_uuid(),
   school text not null check (char_length(btrim(school)) between 1 and 120),
-  kind text not null check (kind in ('trial', 'paid')),
+  kind text not null check (kind in ('trial', 'paid', 'sponsored')),  -- 'sponsored': rising_teams.sql
   starts_at timestamptz not null default now(),
   ends_at timestamptz not null,
   created_by uuid default auth.uid() references auth.users (id) on delete set null,
