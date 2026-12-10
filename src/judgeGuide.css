@@ -43,17 +43,16 @@
 .jg-qr-card strong { font-size: 15px; }
 .jg-qr-card span { font-size: 12.5px; }
 .jg-qr-card small { font-size: 10.5px; color: #444; word-break: break-all; }
-.jg-qr-wait { width: 180px; height: 180px; display: grid; place-items: center; font-size: 12px; color: #555; }
+.jg-qr-wait { width: 180px; height: 180px; display: grid; place-items: center; padding: 12px; text-align: center; font-size: 12px; line-height: 1.4; color: #555; }
 /* Inline links into the guide from the ballot and the judge workspace. */
 .jg-link { display: inline-flex; gap: 5px; align-items: center; color: var(--brand); font-size: 12.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 700px) {
   .jg-compare, .jg-event-list, .jg-qr { grid-template-columns: minmax(0, 1fr); }
   .jg-qr-card { margin: 0 auto; }
 }
+/* Printing from the guide prints just the QR card. The card is a .print-doc, so print.css hides everything else. */
 @media print {
-  .jg-page * { visibility: hidden; }
-  .jg-page .jg-qr-card, .jg-page .jg-qr-card * { visibility: visible; }
-  .jg-page .jg-qr-card { position: absolute; top: 0; left: 0; width: 3.2in; border: 1px dashed #999; }
+  .jg-page .jg-qr-card { width: 3.2in; border: 1px dashed #999; }
   .jg-page .jg-qr-card img { width: 2.4in; height: 2.4in; }
 }
 /* "Judge guide" at the end of the judge workspace tabs: a link out, not a tab. */

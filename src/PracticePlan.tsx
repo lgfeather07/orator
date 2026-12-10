@@ -10,7 +10,18 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const LENGTHS = [15, 30, 45] as const;
 type Saved = { weekdays: number[]; length: 15 | 30 | 45; done: string[] };
 const keyFor = (school: string, student: string) => `orator-practice-plan:${school.trim().toLowerCase()}|${student.trim().toLowerCase()}`;
-const readSaved = (key: string): Saved | null => { try { const found = JSON.parse(localStorage.getItem(key) ?? 'null') as Saved | null; return found && Array.isArray(found.weekdays) ? found : null; } catch { return null; } };
+// Anything odd in storage (an older format, a hand edit) falls back to the defaults rather than breaking the plan.
+const readSaved = (key: string): Saved | null => {
+  try {
+    const found = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<Saved> | null;
+    if (!found || !Array.isArray(found.weekdays)) return null;
+    return {
+      weekdays: [...new Set(found.weekdays.filter(day => Number.isInteger(day) && day >= 0 && day <= 6))],
+      length: LENGTHS.includes(found.length as Saved['length']) ? found.length as Saved['length'] : 30,
+      done: Array.isArray(found.done) ? found.done.filter(day => typeof day === 'string') : [],
+    };
+  } catch { return null; }
+};
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**

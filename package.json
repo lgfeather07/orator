@@ -23,7 +23,7 @@
     "test:plan": "tsc src/practicePlan.ts --outDir .test-out/plan --module es2022 --target es2022 --moduleResolution bundler --strict --skipLibCheck && sed -i \"s#from './ballots'#from './ballots.js'#; s#from './practiceCalendar'#from './practiceCalendar.js'#\" .test-out/plan/*.js && node tests/plan.test.mjs",
     "test": "npm run -s test:paper && npm run -s test:cuts && npm run -s test:alerts && npm run -s test:semis && npm run -s test:prelims && npm run -s test:drops && npm run -s test:access && npm run -s test:growth && npm run -s test:insight && npm run -s test:qualifying && npm run -s test:import && npm run -s test:errors && npm run -s test:plan",
     "test:db": "psql -v ON_ERROR_STOP=1 -q -f tests/db/supabase_stub.sql && psql -v ON_ERROR_STOP=1 -q -f supabase/all_in_one.sql && psql -v ON_ERROR_STOP=1 -q -f supabase/all_in_one.sql && psql -v ON_ERROR_STOP=1 -q -f tests/db/checks.sql",
-    "test:e2e": "node tests/e2e/smoke.cjs"
+    "test:e2e": "node tests/e2e/smoke.cjs && node tests/e2e/edge.cjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",

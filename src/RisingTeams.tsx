@@ -4,6 +4,7 @@ import { supabase, useAuth } from './auth';
 import { useStore } from './store';
 import { COACH_PLAN_PRICE } from './CoachPlan';
 import { BUSINESS } from './legal';
+import { isConnectionProblem } from './connection';
 import './risingTeams.css';
 
 /**
@@ -20,18 +21,31 @@ const DEMO_TOTALS: Totals = { sponsored: 7, sponsors: 4 };
 const NEED_MIN = 20, NEED_MAX = 1200;
 const escape = (text: string) => text.trim().replace(/[\\%_]/g, match => `\\${match}`);
 const readDemo = (): Application | null => { try { return JSON.parse(localStorage.getItem(DEMO_KEY) ?? 'null'); } catch { return null; } };
-const failWith = (message: string) => { throw new Error(/rising_team/.test(message) ? 'Rising Team plans need the latest database update (supabase/all_in_one.sql).' : /one_pending|duplicate/.test(message) ? 'Your school already has an application waiting.' : message); };
+const OFFLINE = 'You’re offline, so this didn’t reach Orator. Try again once you’re connected.';
+const SLOW = 'The connection is too slow to reach Orator right now. Try again in a minute.';
+// A slow building connection shouldn't leave "Sending…" on screen forever.
+const timeout = () => AbortSignal.timeout(20000);
+const isTimeout = (error: { message?: string; name?: string } | null | undefined) => !!error && /abort|timeout/i.test(`${error.name ?? ''} ${error.message ?? ''}`);
+/** Turns a database answer into something a coach can act on. */
+const failWith = (error: { message: string; code?: string; name?: string }): never => {
+  const { message, code } = error;
+  throw new Error(isTimeout(error) ? SLOW : isConnectionProblem(error) ? OFFLINE
+    : code === '23505' || /one_pending|duplicate/.test(message) ? DUPLICATE
+    : code === '42501' || /row-level security/.test(message) ? 'Applications can only be for the school on your coach account. Check the school name in your account.'
+    : /rising_team/.test(message) ? 'Rising Team plans need the latest database update (supabase/all_in_one.sql).' : message);
+};
+const DUPLICATE = 'Your school already has an application waiting.';
 
 async function loadApplication(school: string): Promise<Application | null> {
   if (!supabase) return null;
-  const { data, error } = await supabase.from('rising_team_requests').select('status, created_at').ilike('school', escape(school)).order('created_at', { ascending: false }).limit(1);
-  if (error) failWith(error.message);
+  const { data, error } = await supabase.from('rising_team_requests').select('status, created_at').ilike('school', escape(school)).order('created_at', { ascending: false }).limit(1).abortSignal(timeout());
+  if (error) failWith(error);
   const row = (data ?? [])[0] as { status: Application['status']; created_at: string } | undefined;
   return row ? { status: row.status, created: row.created_at } : null;
 }
 async function loadTotals(): Promise<Totals | null> {
   if (!supabase) return null;
-  const { data, error } = await supabase.rpc('rising_team_totals');
+  const { data, error } = await supabase.rpc('rising_team_totals').abortSignal(timeout());
   if (error) return null;
   const row = (Array.isArray(data) ? data[0] : data) as { sponsored: number; sponsors: number } | undefined;
   return row ? { sponsored: Number(row.sponsored), sponsors: Number(row.sponsors) } : null;
@@ -50,9 +64,15 @@ export function RisingTeams({ school }: { school: string }) {
   useEffect(() => {
     if (!live || !school) return;
     let active = true;
-    loadApplication(school).then(found => active && setApplication(found)).catch(caught => active && setLoadError(caught instanceof Error ? caught.message : 'Couldn’t load your application.'));
-    loadTotals().then(found => active && setTotals(found));
-    return () => { active = false; };
+    const load = () => {
+      loadApplication(school).then(found => { if (active) { setApplication(found); setLoadError(''); } })
+        .catch(caught => active && setLoadError(caught instanceof Error && caught.message !== OFFLINE ? caught.message : 'You’re offline, so your application’s status can’t be checked right now.'));
+      loadTotals().then(found => active && found && setTotals(found));
+    };
+    load();
+    // Wifi back: check again, so an offline message doesn't linger.
+    window.addEventListener('online', load);
+    return () => { active = false; window.removeEventListener('online', load); };
   }, [live, school]);
   const waiting = application?.status === 'pending';
 
@@ -87,7 +107,7 @@ function ApplyForm({ school, name, onSent }: { school: string; name: string; onS
   const [error, setError] = useState('');
   const teamSize = Number(size);
   const lunchShare = lunch === '' ? null : Number(lunch);
-  const problem = !coach.trim() ? 'Add your name.' : !Number.isInteger(teamSize) || teamSize < 1 || teamSize > 500 ? 'Add how many students are on your team.'
+  const problem = !school.trim() ? 'Add your school to your account first, so we know which team this is for.' : !coach.trim() ? 'Add your name.' : !Number.isInteger(teamSize) || teamSize < 1 || teamSize > 500 ? 'Add how many students are on your team.'
     : lunchShare !== null && (!Number.isInteger(lunchShare) || lunchShare < 0 || lunchShare > 100) ? 'Free or reduced lunch should be a percentage from 0 to 100.'
     : need.trim().length < NEED_MIN ? `Tell us a little more about your team (at least ${NEED_MIN} characters).` : '';
   const send = async () => {
@@ -96,8 +116,13 @@ function ApplyForm({ school, name, onSent }: { school: string; name: string; onS
     const sent: Application = { status: 'pending', created: new Date().toISOString() };
     try {
       if (live && supabase) {
-        const { error: failed } = await supabase.from('rising_team_requests').insert({ school: school.trim(), coach_name: coach.trim(), team_size: teamSize, free_lunch_percent: lunchShare, need: need.trim() });
-        if (failed) failWith(failed.message);
+        const { error: failed } = await supabase.from('rising_team_requests').insert({ school: school.trim(), coach_name: coach.trim(), team_size: teamSize, free_lunch_percent: lunchShare, need: need.trim() }).abortSignal(timeout());
+        if (failed) {
+          // Already waiting (for example, an earlier try went through but its answer was lost): show that application.
+          const already = (failed.code === '23505' || /one_pending|duplicate/.test(failed.message)) ? await loadApplication(school).catch(() => null) : null;
+          if (already) { onSent(already); return; }
+          failWith(failed);
+        }
       } else { try { localStorage.setItem(DEMO_KEY, JSON.stringify(sent)); } catch { /* storage off */ } }
       onSent(sent);
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Couldn’t send your application.'); }

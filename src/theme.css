@@ -372,3 +372,5 @@ textarea { font-size: 14px; line-height: 1.55; }
 .growth-single { margin: 10px 17px 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
 .growth-single strong { color: var(--ink); font-family: var(--font-mono); font-size: 26px; }
 .growth-empty .growth-note { margin-top: 4px; }
+/* Small phones: the growth badge goes under the student's name instead of pushing the panel wider than the screen. */
+@media (max-width: 400px) { .student-summary { grid-template-columns: 40px minmax(0, 1fr); } .student-summary > .badge { grid-column: 1 / -1; justify-self: start; white-space: normal; } }

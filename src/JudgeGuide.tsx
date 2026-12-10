@@ -32,10 +32,11 @@ const guideUrl = () => `${window.location.origin}${window.location.pathname}#/ju
 
 function QrCard() {
   const [src, setSrc] = useState('');
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
     // Loaded only here, so the QR library stays out of the main bundle.
-    import('qrcode').then(qr => qr.toDataURL(guideUrl(), { margin: 1, width: 360, errorCorrectionLevel: 'M' })).then(url => { if (active) setSrc(url); }).catch(() => undefined);
+    import('qrcode').then(qr => qr.toDataURL(guideUrl(), { margin: 1, width: 360, errorCorrectionLevel: 'M' })).then(url => { if (active) setSrc(url); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, []);
   return <section className="panel jg-qr" aria-labelledby="jg-qr-title">
@@ -45,8 +46,8 @@ function QrCard() {
       <p>Print this card for the judges’ lounge, or add the QR code to your judge instructions. It opens this guide on any phone, no account needed.</p>
       <button type="button" className="button button-secondary" onClick={() => window.print()}><Icon name="file"/><span>Print the QR card</span></button>
     </div>
-    <figure className="jg-qr-card">
-      {src ? <img src={src} alt="QR code that opens the Orator judge guide" width={180} height={180}/> : <span className="jg-qr-wait">Making the code…</span>}
+    <figure className="jg-qr-card print-doc">
+      {src ? <img src={src} alt="QR code that opens the Orator judge guide" width={180} height={180}/> : <span className="jg-qr-wait" role={failed ? 'status' : undefined}>{failed ? 'Connect to the internet once to make the QR code. The link below works either way.' : 'Making the code…'}</span>}
       <figcaption><strong>New to judging?</strong><span>Scan for a 2-minute guide to each event.</span><small>{guideUrl().replace(/^https?:\/\//, '')}</small></figcaption>
     </figure>
   </section>;

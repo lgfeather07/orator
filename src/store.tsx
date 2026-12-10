@@ -25,7 +25,7 @@ import { isConnectionProblem } from './connection';
  * A copy of the signed-in user's tournament, kept on this device so judges can still open their rooms and
  * ballots when the building's wifi drops. Auth clears these on sign-out (auth.tsx, OFFLINE_PREFIX).
  */
-type OfflineCopy = { at: number; tournaments: TournamentRow[]; mine: Member[]; activeId: string | null; entries: Entry[]; sections: Section[]; members: Member[]; updates: ScheduleChange[]; coachJudges: CoachJudge[] };
+type OfflineCopy = { at: number; tournaments: TournamentRow[]; mine: Member[]; activeId: string | null; entries: Entry[]; sections: Section[]; members: Member[]; updates: ScheduleChange[]; coachJudges: CoachJudge[]; goals?: PracticeGoal[] };
 const offlineKey = (userId: string) => `orator-offline:${userId}`;
 function keepOfflineCopy(userId: string, copy: OfflineCopy) { try { localStorage.setItem(offlineKey(userId), JSON.stringify(copy)); } catch { /* storage full or off */ } }
 function readOfflineCopy(userId: string): OfflineCopy | null { try { const found = JSON.parse(localStorage.getItem(offlineKey(userId)) ?? 'null') as OfflineCopy | null; return found && Array.isArray(found.sections) ? found : null; } catch { return null; } }
@@ -300,7 +300,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ?? all.find(item => mine.some(member => member.tournamentId === item.id));
       setTournaments(all); setMyMemberships(mine); setTournamentId(active?.id ?? null);
       // Practice goals follow the student across tournaments, so they load whatever tournament is showing.
-      setLiveGoals(await api.listGoals().catch(() => []));
+      const goals = await api.listGoals().catch(() => [] as PracticeGoal[]);
+      setLiveGoals(goals);
       if (active) {
         const [entryRows, sectionRows, memberRows] = await Promise.all([api.listEntries(active.id), api.listSections(active.id), api.listMembers(active.id)]);
         setLiveEntries(entryRows); setLiveSections(sectionRows); setMembers(memberRows);
@@ -312,7 +313,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setLiveDrops(await dropsApi.listDrops(active.id).catch(() => []));
         setLiveAccess(await listAccessRequests(active.id).catch(() => []));
         const ownIds = new Set([active.id, ...mine.map(member => member.tournamentId)]);
-        keepOfflineCopy(userId, { at: Date.now(), tournaments: all.filter(item => ownIds.has(item.id) || item.directorId === userId), mine, activeId: active.id, entries: entryRows, sections: sectionRows, members: memberRows, updates: await api.listUpdates(active.id).catch(() => []), coachJudges: await listCoachJudges(active.id).catch(() => []) });
+        keepOfflineCopy(userId, { at: Date.now(), tournaments: all.filter(item => ownIds.has(item.id) || item.directorId === userId), mine, activeId: active.id, entries: entryRows, sections: sectionRows, members: memberRows, updates: await api.listUpdates(active.id).catch(() => []), coachJudges: await listCoachJudges(active.id).catch(() => []), goals });
       } else { setLiveEntries([]); setLiveSections([]); setMembers([]); setLiveResults([]); setLiveUpdates([]); setLiveIssues([]); setLiveCoachJudges([]); setLiveDrops([]); setLiveAccess([]); }
       setSyncError(current => current.startsWith('You’re offline') ? '' : current);
       loadedFor.current = userId;
@@ -324,7 +325,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         // Already showing live data: keep it rather than step back to the older copy.
         if (!loadedFor.current || loadedFor.current !== userId) {
           setTournaments(copy.tournaments); setMyMemberships(copy.mine); setTournamentId(copy.activeId);
-          setLiveEntries(copy.entries); setLiveSections(copy.sections); setMembers(copy.members); setLiveUpdates(copy.updates); setLiveCoachJudges(copy.coachJudges);
+          setLiveEntries(copy.entries); setLiveSections(copy.sections); setMembers(copy.members); setLiveUpdates(copy.updates); setLiveCoachJudges(copy.coachJudges); setLiveGoals(copy.goals ?? []);
           loadedFor.current = userId;
         }
         setLiveState('ready');
