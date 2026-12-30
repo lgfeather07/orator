@@ -84,9 +84,10 @@ export function TeamInvoice({ school }: { school: string }) {
   // Schools are invoiced after the tournament, on their final entries and the judges they brought.
   const due = tournament.status === 'finished';
   const settled = due && invoice.balance <= 0;
+  const host = tournament.host || 'the host school';
   return <section className="panel team-invoice">
     <div className="panel-head"><div><h2>{due ? 'Invoice' : 'Estimated fees'}</h2><p>{tournament.name} · {due ? 'sent when the tournament ended' : 'invoiced after the tournament'}</p></div>
-      {!due ? <Badge tone="neutral" icon="clock">Nothing to pay yet</Badge> : <Badge tone={settled ? 'success' : payment.checkPending ? 'warning' : 'info'} icon={settled ? 'check' : 'clock'}>{settled ? (invoice.balance < 0 ? `Paid · ${money(-invoice.balance)} credit` : 'Paid in full') : payment.checkPending ? 'Check to be collected' : payment.paid > 0 ? `${money(invoice.balance)} still due` : 'Payment due'}</Badge>}</div>
+      {!due ? <Badge tone="neutral" icon="clock">Nothing to pay yet</Badge> : <Badge tone={settled ? 'success' : payment.checkPending ? 'warning' : 'info'} icon={settled ? 'check' : 'clock'}>{settled ? (invoice.total <= 0 ? 'Nothing owed' : invoice.balance < 0 ? `Paid · ${money(-invoice.balance)} credit` : 'Paid in full') : payment.checkPending ? 'Check to be collected' : payment.paid > 0 ? `${money(invoice.balance)} still due` : 'Payment due'}</Badge>}</div>
     <div className="invoice-body">
       <dl className="invoice-lines">
         <div><dt>{invoice.entries} {invoice.entries === 1 ? 'entry' : 'entries'} <small>× {money(fees.entry)}</small></dt><dd>{money(invoice.entryTotal)}</dd></div>
@@ -102,10 +103,11 @@ export function TeamInvoice({ school }: { school: string }) {
       </dl>
       <div className="invoice-actions">
         {!due ? <p><Icon name="info" size={16}/> You’ll be invoiced after the tournament, based on your final entries and the judges you bring. There’s nothing to pay now.</p>
-        : settled ? <p><Icon name="check" size={16}/> {invoice.balance < 0 ? 'You’ve paid more than you owe. The host will refund the difference.' : 'Thank you. This tournament is paid in full.'}</p> : <>
+        : settled ? <p><Icon name="check" size={16}/> {invoice.balance < 0 ? 'You’ve paid more than you owe. The host will refund the difference.' : invoice.total <= 0 ? 'You don’t owe anything for this tournament.' : 'Thank you. This tournament is paid in full.'}</p>
+        : store.live ? <p><Icon name="info" size={16}/> Pay {host} directly, the way you usually do. Orator doesn’t take or track entry fee payments, so this total stays here after you’ve paid.</p> : <>
           <Button icon="lock" onClick={() => setPaying(true)}>Pay {money(invoice.balance)} by card</Button>
           <Button variant="secondary" icon="file" disabled={payment.checkPending} onClick={() => store.promiseCheck(school)}>{payment.checkPending ? 'Check noted' : 'Pay by check'}</Button>
-          <p>{payment.checkPending ? 'The director knows to expect your check.' : `Fees go to ${tournament.host || 'the host school'}. Card payments are simulated: no money moves.`}</p>
+          <p>{payment.checkPending ? 'The director knows to expect your check.' : `Fees go to ${host}. Card payments are simulated: no money moves.`}</p>
         </>}
       </div>
     </div>
@@ -123,7 +125,7 @@ function AmountInput({ value, onChange, disabled, label, whole = false }: { valu
 
 /** The director's fee settings. */
 export function FeeSettings({ editable }: { editable: boolean }) {
-  const { tournament, updateTournament, entries } = useStore();
+  const { live, tournament, updateTournament, entries } = useStore();
   const fees = tournament.fees ?? defaultFees;
   const admitted = entries.filter(entry => !entry.waitlisted).length;
   const set = (key: keyof Fees, value: number) => updateTournament({ fees: { ...fees, [key]: Math.max(key === 'entriesPerJudge' ? 1 : 0, value) } });
@@ -136,7 +138,7 @@ export function FeeSettings({ editable }: { editable: boolean }) {
       <label><span>Per school <small>optional</small></span><span className="money-input"><i>$</i><AmountInput label="Flat fee per school" value={fees.school} disabled={!editable} onChange={value => set('school', value)}/></span></label>
     </div>
     <DropSettings editable={editable}/>
-    <p className="fee-orator"><Icon name="info" size={14}/> <span>Orator bills you once, after the tournament, by size, and card processing is included, so schools pay only your fees: {ORATOR_PRICING.map(tier => `${dollars(tier.fee)} up to ${tier.upTo === Infinity ? 'any size' : `${tier.upTo} entries`}`).join(' · ')}. With {admitted} entries so far that’s <strong>{dollars(oratorFeeFor(admitted))}</strong>.</span></p>
+    <p className="fee-orator"><Icon name="info" size={14}/> <span>Orator bills you once, after the tournament, by size{live ? '. Schools pay your fees to you directly' : ', and card processing is included, so schools pay only your fees'}: {ORATOR_PRICING.map(tier => `${dollars(tier.fee)} up to ${tier.upTo === Infinity ? 'any size' : `${tier.upTo} entries`}`).join(' · ')}. With {admitted} entries so far that’s <strong>{dollars(oratorFeeFor(admitted))}</strong>.</span></p>
   </div>;
 }
 
@@ -155,20 +157,20 @@ export function PaymentsPanel() {
   const admitted = entries.filter(entry => !entry.waitlisted).length;
   const oratorFee = oratorFeeFor(admitted);
   return <div className="payments-panel">
-    <div className="payments-head"><div><span className="eyebrow">Fees and payments</span><h3>{sent ? `${money(collected)} of ${money(billed)} collected` : `${money(billed)} estimated across ${rows.length} schools`}</h3></div>
-      {sent ? <Badge tone={unpaid.length ? 'warning' : 'success'} icon={unpaid.length ? 'clock' : 'check'}>{unpaid.length ? `${money(billed - collected)} outstanding from ${unpaid.length} ${unpaid.length === 1 ? 'school' : 'schools'}` : 'Every school has paid'}</Badge> : <Badge tone="neutral" icon="clock">Invoices go out when you end the tournament</Badge>}</div>
-    {sent && <dl className="payout"><div><dt>Paid in by schools</dt><dd>{money(collected)}</dd></div><div><dt>Orator fee for this tournament <small>{admitted} entries · {pricingTierLabel(admitted)} tier · card processing included</small></dt><dd>{money(-oratorFee)}</dd></div><div className="net"><dt>Transferred to {tournament.host || 'the host school'}</dt><dd>{money(Math.max(0, collected - oratorFee))}</dd></div></dl>}
+    <div className="payments-head"><div><span className="eyebrow">Fees and payments</span><h3>{sent && store.live ? `${money(billed)} owed by ${rows.length} ${rows.length === 1 ? 'school' : 'schools'}` : sent ? `${money(collected)} of ${money(billed)} collected` : `${money(billed)} estimated across ${rows.length} schools`}</h3></div>
+      {sent && store.live ? <Badge tone="info" icon="file">Schools pay you directly</Badge> : sent ? <Badge tone={unpaid.length ? 'warning' : 'success'} icon={unpaid.length ? 'clock' : 'check'}>{unpaid.length ? `${money(billed - collected)} outstanding from ${unpaid.length} ${unpaid.length === 1 ? 'school' : 'schools'}` : 'Every school has paid'}</Badge> : <Badge tone="neutral" icon="clock">Invoices go out when you end the tournament</Badge>}</div>
+    {sent && !store.live && <dl className="payout"><div><dt>Paid in by schools</dt><dd>{money(collected)}</dd></div><div><dt>Orator fee for this tournament <small>{admitted} entries · {pricingTierLabel(admitted)} tier · card processing included</small></dt><dd>{money(-oratorFee)}</dd></div><div className="net"><dt>Transferred to {tournament.host || 'the host school'}</dt><dd>{money(Math.max(0, collected - oratorFee))}</dd></div></dl>}
     <div className="payments-table" tabIndex={0} aria-label="Payments by school" role="region">
       <div className="payments-row payments-labels"><span>School</span><span>Entries</span><span>Judges</span><span>{sent ? 'Total' : 'Estimate'}</span><span>Status</span><span/></div>
       {rows.map(({ school, payment, invoice }) => <div className="payments-row" key={school}>
         <strong>{school}</strong><span>{invoice.entries}</span>
         <span>{invoice.judgesBringing} of {invoice.judgesOwed}{invoice.judgesShort > 0 && <small> · {invoice.judgesShort} to hire</small>}</span>
         <span>{money(invoice.total)}{dropCharges(invoice) > 0 && <small className="payments-drops"> incl. {money(dropCharges(invoice))} drops</small>}</span>
-        <span>{!sent ? <Badge tone="neutral">Not invoiced yet</Badge> : invoice.balance <= 0 ? <Badge tone="success" icon="check">{invoice.balance < 0 ? `Paid · refund ${money(-invoice.balance)}` : `Paid by ${payment.method === 'check' ? 'check' : 'card'}`}</Badge> : payment.checkPending ? <Badge tone="warning" icon="file">Check expected</Badge> : payment.paid > 0 ? <Badge tone="warning" icon="clock">{money(invoice.balance)} still due</Badge> : <Badge tone="danger" icon="warning">Not paid</Badge>}</span>
-        <span className="payments-action">{sent && invoice.balance > 0 && (payment.checkPending ? <button onClick={() => store.recordPayment(school, invoice.balance, 'check')}>Mark check received</button> : reminded.includes(school) ? <small>Marked as reminded</small> : <button onClick={() => setReminded(list => [...list, school])}>Send reminder</button>)}{sent && invoice.balance <= 0 && payment.reference && <small>{payment.reference}</small>}</span>
+        <span>{!sent ? <Badge tone="neutral">Not invoiced yet</Badge> : store.live ? <Badge tone="info">{invoice.total > 0 ? 'Pays you directly' : 'Nothing owed'}</Badge> : invoice.balance <= 0 ? <Badge tone="success" icon="check">{invoice.balance < 0 ? `Paid · refund ${money(-invoice.balance)}` : `Paid by ${payment.method === 'check' ? 'check' : 'card'}`}</Badge> : payment.checkPending ? <Badge tone="warning" icon="file">Check expected</Badge> : payment.paid > 0 ? <Badge tone="warning" icon="clock">{money(invoice.balance)} still due</Badge> : <Badge tone="danger" icon="warning">Not paid</Badge>}</span>
+        <span className="payments-action">{sent && !store.live && invoice.balance > 0 && (payment.checkPending ? <button onClick={() => store.recordPayment(school, invoice.balance, 'check')}>Mark check received</button> : reminded.includes(school) ? <small>Marked as reminded</small> : <button onClick={() => setReminded(list => [...list, school])}>Send reminder</button>)}{sent && !store.live && invoice.balance <= 0 && payment.reference && <small>{payment.reference}</small>}</span>
       </div>)}
     </div>
     <DirectorDrops/>
-    <p className="payments-note"><Icon name="info" size={14}/> Payments here are simulated so you can see the flow. Schools are invoiced when the tournament ends. In the real product they pay digitally, Orator keeps its per-tournament fee, and the rest is transferred to the host school through a payment provider.</p>
+    <p className="payments-note"><Icon name="info" size={14}/> {store.live ? <>Each school sees its total under Entries once you end the tournament, and pays you directly. Orator doesn’t take or track entry fee payments. Your Orator fee for this tournament is {money(oratorFee)} ({admitted} entries, {pricingTierLabel(admitted)} tier).</> : <>Payments here are simulated so you can see the flow. Schools are invoiced when the tournament ends. In the real product they pay digitally, Orator keeps its per-tournament fee, and the rest is transferred to the host school through a payment provider.</>}</p>
   </div>;
 }

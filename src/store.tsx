@@ -515,7 +515,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     createFinal: () => undefined, removeFinalSeat: () => undefined, createAllFinals: () => undefined, setCut: () => undefined, addNextIn: () => undefined,
     setSemis: () => undefined, createSemis: () => undefined, fillSampleSemis: () => undefined,
     payments,
-    paymentFor: school => withEnteredJudges(school, payments[school.trim().toLowerCase()] ?? noPayment),
+    // Payments are a demo of what could come: a real tournament never shows one as made. Schools pay the host directly.
+    paymentFor: school => withEnteredJudges(school, (live ? undefined : payments[school.trim().toLowerCase()]) ?? noPayment),
     setJudgesBringing: (school, count) => setPayments(all => ({ ...all, [school.trim().toLowerCase()]: { ...(all[school.trim().toLowerCase()] ?? noPayment), judgesBringing: Math.max(0, count) } })),
     recordPayment: (school, amount, method) => {
       const reference = `ORA-${Date.now().toString(36).toUpperCase().slice(-6)}`;

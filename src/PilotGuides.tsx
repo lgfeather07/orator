@@ -34,7 +34,7 @@ export function DirectorGuidePrint() {
           <li><b>Finals.</b> Results tab: when every preliminary room is in, press Create all finals (Create the final if there is one). Placings fill in as final ballots arrive. With no finals, events are placed from prelims. Print awards script is here too.</li>
           <li><b>End.</b> Once every final is placed and every paper ballot is entered: Review → End. This locks every ballot and sends each school its invoice. Coaches can then release results to their students.</li>
           <li><b>Publish results.</b> Results tab → Public results → Publish results. Only final placings and team points become public. After a correction, publish again.</li>
-          <li><b>Payments.</b> Setup → Entries → Fees and payments: each school’s invoice and what is still owed. Mark check received when a check comes in. Card payment in Orator is a simulation for now.</li>
+          <li><b>Payments.</b> Setup → Entries → Fees and payments: what each school owes. Schools pay you directly; Orator doesn’t take or track entry fee payments.</li>
         </ol>
       </section>
       <section className="pg-block" aria-labelledby="dg-help">
