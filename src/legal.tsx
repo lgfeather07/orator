@@ -12,7 +12,7 @@ export const BUSINESS = {
   contactEmail: 'lgfeather07@gmail.com',
   mailingAddress: 'Lincoln, NE',
   state: 'Nebraska',
-  effective: 'November 18, 2026',
+  effective: 'December 30, 2026',
 };
 
 export type LegalPage = 'privacy' | 'terms' | 'cookies' | 'refunds' | 'accessibility';
@@ -70,7 +70,7 @@ const pages: Record<LegalPage, { title: string; intro: string; body: ReactNode }
           <li><strong>Private judge notes:</strong> notes a judge writes to remember speakers. Only that judge can read them.</li>
           <li><strong>Issue reports:</strong> what you report and where. Please don’t include medical details; staff will follow up in person.</li>
           <li><strong>Rising Team applications:</strong> if a coach applies for a sponsored coach plan, the school, the coach’s name, team size, an optional free or reduced lunch percentage, and what they tell us about their team. Only the Orator team reads these, and we never publish which schools sponsor or receive a plan.</li>
-          <li><strong>Payments:</strong> Orator does not collect or store card numbers. Payments are currently simulated; real payments will be handled by a payment processor.</li>
+          <li><strong>Payments:</strong> Orator does not collect or store card numbers. Schools pay entry fees directly to the tournament host, outside Orator. Payments shown in the demo are simulated.</li>
           <li><strong>Technical data:</strong> our hosting and database providers keep standard server logs, such as IP address and browser type, to run and secure the service.</li>
         </ul>
       </Section>
@@ -131,7 +131,7 @@ const pages: Record<LegalPage, { title: string; intro: string; body: ReactNode }
         <p>You keep ownership of what you enter. You allow us to store it and show it to the people the tournament’s access rules permit, only to run the service.</p>
       </Section>
       <Section title="Fees">
-        <p>Tournament hosts set entry fees. Schools are invoiced after the tournament, based on their final entries and the judges they brought, and pay digitally. Orator keeps a fee per tournament from what is collected, sized by the number of entries and including card processing, and the rest goes to the host school. Schools can add the coach plan, $99 per school for a season, for season-long growth stats and team comparisons; a 30-day trial is free, and each tournament’s own ballots and results never need the plan. See the <a href="#/refunds">refund policy</a>. Payments are currently simulated and no money is taken.</p>
+        <p>Tournament hosts set entry fees and collect them. After the tournament, Orator shows each school what it owes, based on its final entries and the judges it brought, and the school pays the host directly. Orator does not collect, hold or track entry fees. Orator’s own fee is separate: the host is billed per tournament, by the number of entries. Schools can add the coach plan, $99 per school for a season, for season-long growth stats and team comparisons; a 30-day trial is free, and each tournament’s own ballots and results never need the plan. See the <a href="#/refunds">refund policy</a>. Orator does not take payments on this website, and payments shown in the demo are simulated.</p>
       </Section>
       <Section title="The service">
         <p>Orator is provided as is, while it is being developed. The demo uses fictional people, results and payments. To the extent the law allows, we are not liable for indirect losses, or for tournament decisions made using Orator.</p>
@@ -175,16 +175,16 @@ const pages: Record<LegalPage, { title: string; intro: string; body: ReactNode }
   },
   refunds: {
     title: 'Refund policy',
-    intro: 'Schools pay after the tournament, not before. Payments in Orator are currently simulated and no money is taken; this policy applies once real payments start.',
+    intro: 'Schools pay entry fees directly to the tournament host, after the tournament. Orator does not hold that money, so the host handles those refunds. This page also covers Orator’s own tournament fee.',
     body: <>
       <Section title="Entry fees">
-        <p>Entry fees are set by the host school. Each school is invoiced when the tournament ends, based on its final entries and the judges it brought, so entries dropped before the tournament are not charged. If a school is charged in error or overpays, the host refunds the difference.</p>
+        <p>Entry fees are set by the host school. Orator shows each school what it owes when the tournament ends, based on its final entries and the judges it brought, so entries dropped before the tournament are not charged. Schools pay the host directly. If a school is charged in error or overpays, the host refunds the difference.</p>
       </Section>
       <Section title="Orator’s tournament fee">
         <p>If a tournament is cancelled before its schedule is published, for example because of weather, Orator does not charge its fee, and refunds it in full if it was already paid. Once the tournament has taken place, the fee is not refunded.</p>
       </Section>
       <Section title="How to ask">
-        <p>Contact the tournament host about entry fees, and Orator at {contact} about Orator’s fee. Refunds go back to the original payment method.</p>
+        <p>Contact the tournament host about entry fees, and Orator at {contact} about Orator’s fee. Orator refunds its own fee the way it was paid.</p>
       </Section>
     </>,
   },
