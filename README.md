@@ -34,6 +34,17 @@ Season-long growth stats, team comparisons and students' own growth pages are pa
 insert into public.coach_plans (school, kind, ends_at) values ('Wrenfield High', 'paid', '2027-08-01');
 ```
 
+For a team that hasn't entered a tournament on Orator, use the school name exactly as its coach typed it when starting the team:
+
+```sql
+select id, school, created_at from public.teams order by created_at desc;
+insert into public.coach_plans (school, kind, ends_at) select school, 'paid', '2027-08-01' from public.teams where id = 'the-team-id';
+```
+
+### Encore
+
+After any meet, on Orator or not, a student on a season team (Practice tab) writes what they did well, what judges suggested, and the one thing they WILL work on this week. That line becomes a practice goal, and their coaches add recommendations under Practice → Encore. Only the student and their team's coaches can read it. A half-written form stays on the phone until it's sent. It's part of the coach plan; after a plan ends, earlier ones stay readable. Database: `supabase/encore.sql`, run after `teams.sql` and `plan_lock.sql` (safe to run again). Until it is run, the page asks for the update.
+
 ## Turn on real accounts (Supabase)
 
 1. Create a project at supabase.com.

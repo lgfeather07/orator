@@ -88,7 +88,7 @@ export function StudentPractice({ student, school }: { student: string; school: 
   const { practiceGoals } = useStore();
   const mine = practiceGoals.filter(goal => same(goal.student, student) && sameSchool(goal.school, school));
   return <section className="panel practice-main student-practice">
-    <div className="panel-head"><div><h2>My practice goals</h2><p>Set by your coach at {school}. Tick one off when you’ve got it; your coach sees it too.</p></div><Badge tone={mine.length && mine.every(goal => goal.done) ? 'success' : 'info'} icon="sparkle">{mine.filter(goal => !goal.done).length} to work on</Badge></div>
+    <div className="panel-head"><div><h2>My practice goals</h2><p>From your coach at {school}, or from your Encore. Tick one off when you’ve got it; your coach sees it too.</p></div><Badge tone={mine.length && mine.every(goal => goal.done) ? 'success' : 'info'} icon="sparkle">{mine.filter(goal => !goal.done).length} to work on</Badge></div>
     <GoalList student={student} school={school} canEdit={false}/>
     <PracticePlan key={`${school}|${student}`} student={student} school={school} events={[...new Set(mine.map(goal => goal.eventId).filter(Boolean))]} audience="student"/>
   </section>;

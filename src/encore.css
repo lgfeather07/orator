@@ -1,0 +1,46 @@
+/* Encore (Encore.tsx). Written for a phone first: it's filled in on the bus. */
+.encore { margin-bottom: 16px; }
+.enc-pad { padding-top: 16px; }
+.enc-form { padding: 16px 18px 18px; display: grid; gap: 16px; border-bottom: 1px solid var(--border); }
+.enc-pair { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.encore label.field { min-width: 0; display: grid; gap: 6px; font-size: 13.5px; font-weight: 650; }
+.encore label.field small { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.encore label.field :is(input, select, textarea) { width: 100%; min-height: 44px; padding: 10px 12px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: 16px; font-weight: 400; line-height: 1.45; }
+.encore label.field textarea { resize: vertical; }
+.encore .enc-will-field textarea { border: 2px solid var(--brand); }
+.enc-comments { padding: 12px 14px; display: grid; gap: 8px; background: var(--surface-2); border-radius: 10px; font-size: 13.5px; line-height: 1.5; }
+.enc-comments p { margin: 0; }
+.enc-comments small { color: var(--muted); white-space: nowrap; }
+.enc-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.enc-last { padding: 14px 18px; display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--brand-soft); }
+.enc-last > span { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.enc-last small { color: var(--ink); font-size: 13px; }
+.enc-last strong { font-size: 16px; line-height: 1.35; }
+.enc-count { margin: 0; padding: 14px 18px 4px; font-size: 14px; }
+.enc-count span { margin-left: 6px; color: var(--muted); }
+.enc-list { margin: 0; padding: 0 18px; list-style: none; }
+.enc-list > li { padding: 14px 0; }
+.enc-list > li + li { border-top: 1px solid var(--border); }
+.enc-list summary { min-height: 44px; display: flex; gap: 12px; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
+.enc-list summary::-webkit-details-marker { display: none; }
+.enc-list :is(summary, header) > span:not(.badge, .avatar) { min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.enc-list :is(summary, header) strong { font-size: 14.5px; }
+.enc-list :is(summary, header) small { color: var(--muted); font-size: 12.5px; }
+.enc-list summary .badge { flex: none; }
+.enc-list header { display: flex; gap: 10px; align-items: center; }
+.enc-answers { margin: 12px 0 0; display: grid; gap: 12px 24px; }
+.enc-answers > div { min-width: 0; }
+.enc-answers dt { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.enc-answers dd { margin: 3px 0 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.enc-will dd { font-weight: 700; }
+.enc-answer { margin-top: 14px; display: grid; gap: 10px; justify-items: start; }
+.enc-answer label.field { width: 100%; }
+.enc-link { padding: 0; min-height: 32px; color: var(--brand); background: none; border: 0; font: inherit; font-size: 13px; font-weight: 650; text-decoration: underline; cursor: pointer; }
+.enc-back { margin-top: 8px; }
+.enc-missing { margin: 0; padding: 14px 18px 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+@media (min-width: 720px) {
+  .enc-pair, .enc-answers { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .encore .panel-head { flex-direction: column; align-items: stretch; gap: 12px; }
+}

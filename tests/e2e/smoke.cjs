@@ -214,6 +214,38 @@ const check = (ok, rule) => { console.log(`${ok ? 'ok' : 'FAILED'} - ${rule}`); 
   await phone.goto(SITE + '#/results'); await phone.waitForTimeout(600); await sideways('public results');
   await phone.goto(SITE + '#/judge-guide/duo'); await phone.waitForTimeout(600); await sideways('judge guide');
 
+  // Encore, on a phone: a half-written one survives a reload, sending it sets a goal, and the coach answers it.
+  phone.on('pageerror', error => errors.push(String(error)));
+  await phone.goto(SITE); await phone.evaluate(() => localStorage.clear()); await phone.reload();
+  await phone.getByRole('button', { name: /Explore the demo/ }).click();
+  const openEncore = async who => { await phone.locator('.preview-roles button', { hasText: who }).first().click(); await phone.locator('.role-tabs button', { hasText: 'Encore' }).click(); await phone.waitForSelector('.encore'); };
+  await openEncore('Student');
+  await phone.getByRole('button', { name: 'Start my Encore' }).click();
+  check(await phone.getByRole('button', { name: 'Send to my coach' }).isDisabled(), 'an Encore cannot be sent without a promise for the week');
+  await phone.locator('.enc-form select').selectOption('info');
+  check(await phone.locator('.enc-comments p').count() > 0, 'the judges’ comments show beside the form');
+  await phone.getByLabel('What I did well').fill('Strong opening');
+  await phone.getByLabel('What I WILL work on this week').fill('Breathe before the second point');
+  await sideways('Encore form');
+  await phone.addScriptTag({ content: axeSource });
+  const axePhone = async name => { await phone.waitForTimeout(600); const found = await phone.evaluate(async () => (await window.axe.run(document.querySelector('.encore'), { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(v => v.id)); check(found.length === 0, `no accessibility violations: ${name}${found.length ? ` → ${found.join(', ')}` : ''}`); };
+  await axePhone('Encore form');
+  await phone.reload(); if (await phone.getByRole('button', { name: /Explore the demo/ }).count()) await phone.getByRole('button', { name: /Explore the demo/ }).click();
+  await openEncore('Student');
+  await phone.getByRole('button', { name: 'Finish my Encore' }).click();
+  check(await phone.getByLabel('What I WILL work on this week').inputValue() === 'Breathe before the second point', 'a half-written Encore survives a reload');
+  await phone.getByRole('button', { name: 'Send to my coach' }).click();
+  await phone.locator('.encore .team-note').waitFor();
+  await phone.locator('.role-tabs button', { hasText: 'Practice goals' }).click();
+  check(await phone.locator('.goals', { hasText: 'Breathe before the second point' }).count() === 1, 'the promise becomes a practice goal');
+  await openEncore('Coach'); await sideways('coach Encore');
+  const card = phone.locator('.enc-list li', { hasText: 'Breathe before the second point' });
+  await card.getByLabel('Recommendations from coaches').fill('Count to two');
+  await card.getByRole('button', { name: 'Send to Maya' }).click();
+  await phone.addScriptTag({ content: axeSource }); await axePhone('coach Encore');
+  await openEncore('Student');
+  check(await phone.locator('.enc-answers', { hasText: 'Count to two' }).count() === 1, 'the student sees the coach’s recommendations');
+
   check(errors.length === 0, `no page errors${errors.length ? ` → ${errors.join(' | ')}` : ''}`);
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }

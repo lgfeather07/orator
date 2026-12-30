@@ -303,4 +303,51 @@ set role authenticated;
 select pg_temp.check(am_orator_team() and (select tournament from judge_feedback_list() where improve = 'Bigger timer') = 'CI Invitational', 'the Orator team reads all feedback, with the tournament name');
 select pg_temp.check(pg_temp.refused('insert into private.orator_team (user_id) values (''00000000-0000-4000-8000-0000000000c2'')'), 'nobody can add themselves to the Orator team from the app');
 
+-- ── Encore (b1 coaches a new team; b2 is a student on it, b9 a teammate; no tournament involved)
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-4000-8000-0000000000b9', 'teammate@ci', '{"full_name":"Toni Teammate","roles":["student"]}');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b1', false);
+select create_team('Birchwood') as rteam \gset
+select student_code as rcode from my_teams() where id = :'rteam' \gset
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b9', false);
+select join_team(:'rcode');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', false);
+select join_team(:'rcode');
+select format($q$insert into encores (team_id, event_id, tournament, did_well, judges_said, will_work) values (%L, 'info', ' SpeechWire Classic ', 'Strong opening', 'Slow down', ' Pause between points ')$q$, :'rteam') as encore \gset
+select pg_temp.check(pg_temp.error_of(:'encore') = '42501 coach_plan_required', 'sending an Encore needs the coach plan');
+select pg_temp.check(not team_has_plan(:'rteam'), 'a team without the coach plan is told so');
+reset role; insert into coach_plans (school, kind, ends_at) values ('birchwood', 'paid', now() + interval '1 day'); set role authenticated;
+select pg_temp.check(team_has_plan(:'rteam'), 'the coach plan reaches a team with no tournament');
+select pg_temp.check(pg_temp.error_of(:'encore') = '', 'a student on a team with the plan sends an Encore');
+select pg_temp.check((select student || '|' || tournament from encores) = (select display_name from team_members where user_id = auth.uid() and team_id = :'rteam') || '|SpeechWire Classic', 'an Encore carries the student''s own team name');
+select pg_temp.check((select count(*) from practice_goals where goal = 'Pause between points' and team_id = :'rteam') = 1, 'what the student WILL work on becomes their practice goal');
+select pg_temp.check(pg_temp.refused('update encores set coach_says = ''Great job, me'''), 'a student cannot write the coach''s recommendations');
+select pg_temp.check(pg_temp.error_of(format($q$insert into encores (team_id, event_id, tournament, will_work, coach_says) values (%L, 'info', 'X', 'Y', 'Z')$q$, :'rteam')) like '42501%', 'a student cannot send one with recommendations filled in');
+select pg_temp.check(pg_temp.error_of(format($q$insert into encores (team_id, user_id, event_id, tournament, will_work) values (%L, '00000000-0000-4000-8000-0000000000b9', 'info', 'X', 'Y')$q$, :'rteam')) like '42501%', 'a student cannot send one as someone else');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b9', false);
+select pg_temp.check((select count(*) from encores) = 0, 'a teammate does not see another student''s Encore');
+select pg_temp.check((select string_agg(m, ',') from encore_meets(:'rteam') m) = 'SpeechWire Classic', 'a teammate is offered the tournament''s name');
+select pg_temp.as_user('other');
+select pg_temp.check((select count(*) from encores) = 0 and (select count(*) from encore_meets(:'rteam')) = 0 and team_has_plan(:'rteam') is null, 'another school''s coach sees nothing of the team''s Encores');
+select pg_temp.check(pg_temp.refused('update encores set coach_says = ''hi''') and pg_temp.refused('delete from encores') and pg_temp.refused(:'encore'), 'another school''s coach cannot change, remove or send one');
+reset role; set role anon;
+select pg_temp.check(pg_temp.refused('select * from encores'), 'nobody reads Encores signed out');
+reset role; set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', false);
+delete from encores;
+select pg_temp.check(not exists (select 1 from practice_goals where goal = 'Pause between points'), 'a student can take back an unanswered Encore, and its goal goes too');
+select pg_temp.check(pg_temp.error_of(:'encore') = '', 'and send it again');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b1', false);
+update encores set coach_says = 'Mark the pauses in your script';
+select pg_temp.check((select coach_says from encores) = 'Mark the pauses in your script', 'the coach reads it and adds recommendations');
+select pg_temp.check(pg_temp.refused('update encores set will_work = ''Something else'''), 'a coach cannot rewrite what the student wrote');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000b2', false);
+select pg_temp.check((select coach_says from encores) = 'Mark the pauses in your script', 'the student sees the recommendations');
+select pg_temp.check(pg_temp.refused('delete from encores'), 'a student cannot remove one their coach has answered');
+reset role; update coach_plans set ends_at = now() - interval '1 minute' where school = 'birchwood'; set role authenticated;
+select pg_temp.check((select count(*) from encores) = 1 and pg_temp.error_of(:'encore') = '42501 coach_plan_required', 'after the plan ends, old ones stay readable and new ones are refused');
+delete from team_members where user_id = auth.uid() and team_id = :'rteam';
+select pg_temp.check((select count(*) from encores) = 0, 'a student who leaves the team no longer reads its Encores');
+
 \echo All database checks passed.

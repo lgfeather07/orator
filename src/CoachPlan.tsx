@@ -47,6 +47,7 @@ export function usePlan(school: string) {
 const FEATURES = [
   ['growth', 'Growth for every student', 'Average score and rank in each event, tournament by tournament, all season'],
   ['sparkle', 'What to practice next, all season', 'What judges most often say to work on across every tournament, turned into a practice goal in one click'],
+  ['comment', 'Encore', 'After any meet, each student turns their judges’ comments into one goal for the week, and you add your advice'],
   ['users', 'Compare teams', 'Where your team scores against any other team, event by event'],
   ['archive', 'Students see their own growth', 'Each student’s My growth page, from the ballots you release'],
 ] as const;

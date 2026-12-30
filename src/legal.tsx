@@ -66,6 +66,7 @@ const pages: Record<LegalPage, { title: string; intro: string; body: ReactNode }
         <ul>
           <li><strong>Your account:</strong> name, email address, school or organization (optional), and the roles you choose. Passwords are handled by our sign-in provider and are never visible to us.</li>
           <li><strong>Tournament information:</strong> entries (student names, schools and events), schedules, judge assignments, judges’ event preferences, and ballots (ranks, ratings, times, section marks, comments and reasons for decision).</li>
+          <li><strong>Encore reflections:</strong> what a student writes after a meet and what their coaches add. Only that student and their team’s coaches can read them.</li>
           <li><strong>Private judge notes:</strong> notes a judge writes to remember speakers. Only that judge can read them.</li>
           <li><strong>Issue reports:</strong> what you report and where. Please don’t include medical details; staff will follow up in person.</li>
           <li><strong>Rising Team applications:</strong> if a coach applies for a sponsored coach plan, the school, the coach’s name, team size, an optional free or reduced lunch percentage, and what they tell us about their team. Only the Orator team reads these, and we never publish which schools sponsor or receive a plan.</li>

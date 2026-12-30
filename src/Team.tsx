@@ -4,6 +4,7 @@ import { useAuth } from './auth';
 import { useStore } from './store';
 import { ballotEvents } from './ballots';
 import { CoachPractice, StudentPractice } from './Practice';
+import { CoachEncore, StudentEncore } from './Encore';
 import { readNames } from './rosterImport';
 import { sameSchool } from './tournament';
 import * as teamApi from './teamApi';
@@ -104,7 +105,7 @@ function Roster({ team, roster, members, onChange }: { team: Team; roster: Roste
 export function CoachTeam({ entryStudents = [], tournamentSchool = '', initialView = 'practice', practiceFor = '', fallback }: { entryStudents?: { name: string; events: string[] }[]; tournamentSchool?: string; initialView?: 'practice' | 'roster'; practiceFor?: string; fallback?: ReactNode }) {
   const { teams, error, reload } = useMyTeams();
   const [chosenId, setChosenId] = useState('');
-  const [view, setView] = useState<'practice' | 'roster'>(initialView);
+  const [view, setView] = useState<'practice' | 'encore' | 'roster'>(initialView);
   const [roster, setRoster] = useState<RosterStudent[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [listError, setListError] = useState('');
@@ -137,9 +138,10 @@ export function CoachTeam({ entryStudents = [], tournamentSchool = '', initialVi
         <button type="button" className="gs-hide" disabled={codesBusy} onClick={changeCodes}>{codesBusy ? 'Changing…' : 'Make new codes'}</button>
       </div>
     </section>
-    <div className="role-tabs" role="tablist" aria-label="Team"><button role="tab" aria-selected={shown === 'practice'} className={shown === 'practice' ? 'active' : ''} disabled={students.length === 0} onClick={() => setView('practice')}>Practice goals</button><button role="tab" aria-selected={shown === 'roster'} className={shown === 'roster' ? 'active' : ''} onClick={() => setView('roster')}>Roster <span className="tab-count">{roster.length}</span></button></div>
+    <div className="role-tabs" role="tablist" aria-label="Team"><button role="tab" aria-selected={shown === 'practice'} className={shown === 'practice' ? 'active' : ''} disabled={students.length === 0} onClick={() => setView('practice')}>Practice goals</button><button role="tab" aria-selected={shown === 'encore'} className={shown === 'encore' ? 'active' : ''} disabled={students.length === 0} onClick={() => setView('encore')}>Encore</button><button role="tab" aria-selected={shown === 'roster'} className={shown === 'roster' ? 'active' : ''} onClick={() => setView('roster')}>Roster <span className="tab-count">{roster.length}</span></button></div>
     {listError && <p className="sync-inline" role="alert"><Icon name="warning" size={14}/> {listError}</p>}
     {shown === 'roster' ? <Roster team={team} roster={roster} members={members} onChange={() => { setView('roster'); loadLists(); }}/>
+      : shown === 'encore' ? <CoachEncore key={team.id} school={team.school} students={roster} teamId={team.id}/>
       : <CoachPractice key={practiceFor} school={team.school} students={students} initial={practiceFor} teamId={team.id}/>}
   </div>;
 }
@@ -175,6 +177,7 @@ export function StudentTeamPractice({ tournamentStudent }: { tournamentStudent?:
   const who = tournamentStudent ?? (team ? { name: team.name, school: team.school } : null);
   const joined = () => { reload(); reloadGoals(); };
   return <>
+    {team && <StudentEncore key={team.id} student={team.name} school={team.school} teamId={team.id}/>}
     {who && <StudentPractice student={who.name} school={who.school}/>}
     {team && tournamentStudent && !sameSchool(team.school, tournamentStudent.school) && <StudentPractice student={team.name} school={team.school}/>}
     {!team && <JoinTeam onJoined={joined} compact={!!who}/>}
